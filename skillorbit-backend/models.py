@@ -1,5 +1,5 @@
-from pydantic import BaseModel
-from typing import Optional
+from pydantic import BaseModel, Field
+from typing import Literal, Optional
 
 
 class Candidate(BaseModel):
@@ -444,9 +444,15 @@ class BatchRecruitabilityResponse(BaseModel):
 
 # ── Feature 10: Copilot / RAG Chatbot ───────────────────────────────
 
+class CopilotTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=6000)
+
+
 class CopilotQueryRequest(BaseModel):
-    query: str
-    top_k: int = 8
+    query: str = Field(max_length=4000)
+    top_k: int = Field(default=8, ge=1, le=30)
+    history: list[CopilotTurn] = Field(default_factory=list, max_length=6)
 
 
 class CopilotSource(BaseModel):

@@ -1,6 +1,4 @@
-import os
 import pandas as pd
-import numpy as np
 from fastapi import APIRouter, HTTPException
 from models import (
     ExplainCandidateRequest, ExplainCandidateResponse,
@@ -10,21 +8,16 @@ from models import (
     ShapFeature,
 )
 from ml.explainability import ExplainabilityEngine, _get_engine, FEATURE_COLS
-from data import raw_candidates
+from data import get_candidates
 
 _engine: ExplainabilityEngine | None = None
-_training_df: pd.DataFrame | None = None
 
 
 def get_engine() -> tuple[ExplainabilityEngine, pd.DataFrame]:
-    global _engine, _training_df
+    global _engine
     if _engine is None:
         _engine = _get_engine()
-        _training_df = pd.DataFrame([
-            {col: c[col] for col in FEATURE_COLS}
-            for c in raw_candidates
-        ])
-    return _engine, _training_df
+    return _engine, pd.DataFrame(get_candidates(), columns=FEATURE_COLS)
 
 
 router = APIRouter()
@@ -71,6 +64,8 @@ def compare_candidates(req: CompareCandidatesRequest):
 @router.post("/global-importance", response_model=GlobalImportanceResponse)
 def global_importance():
     engine, df = get_engine()
+    if df.empty:
+        return GlobalImportanceResponse(importance=[])
     try:
         imp = engine.global_importance(df, top_n=10)
         return GlobalImportanceResponse(

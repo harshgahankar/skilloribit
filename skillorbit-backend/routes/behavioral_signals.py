@@ -1,17 +1,16 @@
 from fastapi import APIRouter, HTTPException
 from models import BehavioralSignalRequest, BehavioralSignalResponse, BehavioralSignalScores
-from ml.behavioral_signals import BehavioralSignalAnalyzer, generate_candidate_signals
+from data import get_nested_raw
+from ml.behavioral_signals import BehavioralSignalAnalyzer, candidate_signals_from_raw
 
 _analyzer: BehavioralSignalAnalyzer | None = None
-_signals: list | None = None
 
 
-def get_analyzer() -> tuple[BehavioralSignalAnalyzer, list]:
-    global _analyzer, _signals
+def get_analyzer() -> BehavioralSignalAnalyzer:
+    global _analyzer
     if _analyzer is None:
         _analyzer = BehavioralSignalAnalyzer(use_transformer=False)
-        _signals = generate_candidate_signals(n=20)
-    return _analyzer, _signals
+    return _analyzer
 
 
 router = APIRouter()
@@ -19,9 +18,16 @@ router = APIRouter()
 
 @router.post("/analyze", response_model=BehavioralSignalResponse)
 def analyze_behavioral_signals(req: BehavioralSignalRequest):
-    analyzer, signals = get_analyzer()
+    analyzer = get_analyzer()
+    raw = get_nested_raw(req.candidate_id)
+    if raw is None:
+        raise HTTPException(404, "Candidate not found.")
+    profile = raw.get("profile", {})
+    numeric_signals = raw.get("redrob_signals", {}).keys() - {"open_to_work_flag"}
+    if not (profile.get("summary") or raw.get("career_history") or numeric_signals):
+        raise HTTPException(422, "A profile summary or activity signals are needed for behavioral analysis.")
     try:
-        signal = next((s for s in signals if s.candidate_id == req.candidate_id), signals[0])
+        signal = candidate_signals_from_raw(req.candidate_id, raw)
         profile = analyzer.analyze(signal)
         api_resp = analyzer.to_api_response(profile)
         scores = api_resp["scores"]

@@ -1,7 +1,8 @@
 import os
 from fastapi import APIRouter, HTTPException
 from models import RecruitabilityRequest, RecruitabilityResponse, RecruitabilityTopSignal, BatchRecruitabilityRequest, BatchRecruitabilityResponse, BatchRecruitabilityResult
-from ml.recruitability import RecruitabilityModel, generate_recruitability_data
+from data import get_nested_raw
+from ml.recruitability import RecruitabilityModel, generate_recruitability_data, recruitability_features_from_real
 
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "ml", "recruitability_model.pkl")
 
@@ -15,14 +16,23 @@ def get_model() -> RecruitabilityModel:
     if os.path.exists(MODEL_PATH):
         _model = RecruitabilityModel.load(MODEL_PATH)
     else:
-        df = generate_recruitability_data(n=3000)
+        df = generate_recruitability_data(n=3000, reference=True)
         _model = RecruitabilityModel(threshold=0.40)
         _model.fit(df)
-        _model.save(MODEL_PATH)
     return _model
 
 
 router = APIRouter()
+
+
+@router.get("/candidate/{candidate_id}", response_model=RecruitabilityResponse)
+def recruitability_for_candidate(candidate_id: str):
+    candidate = get_nested_raw(candidate_id)
+    if candidate is None:
+        raise HTTPException(404, "Candidate not found.")
+    if not ({"open_to_work_flag", "avg_response_time_hours"} & candidate.get("redrob_signals", {}).keys()):
+        raise HTTPException(422, "Availability or response-time data is needed for this estimate.")
+    return predict_recruitability(RecruitabilityRequest(candidate=recruitability_features_from_real(candidate)))
 
 
 @router.post("/predict", response_model=RecruitabilityResponse)

@@ -21,38 +21,35 @@ class RetrievedChunk:
     score: float
 
 
-def _detect_hidden_gems(n: int) -> set[str]:
+def _detect_hidden_gems(scored_list: list[dict]) -> set[str]:
     """Run ML hidden gem detector across candidates, return set of gem IDs."""
     import pandas as pd
     from ml.hidden_gem_detector import HiddenGemDetector
-    from ml.scorer import score_candidate
-    from data import raw_candidates
-
-    candidates = raw_candidates[:n]
-    scored_list = [score_candidate(dict(c)) for c in candidates]
     rows = [{
         "id": c["id"], "name": c["name"], "role": c["role"], "company": c["company"],
         "successScore": c.get("successScore", 50), "technicalFit": c.get("technicalFit", 50),
         "skillMatch": c.get("skillMatch", 50), "experienceLevel": c.get("experienceMatch", 50),
-        "careerGrowth": c.get("careerGrowth", 50), "learningVelocity": c.get("learningVelocity", 0.5),
+        "careerGrowth": c.get("careerGrowth", 50), "learningVelocity": c.get("learningVelocity", 0) / 100,
         "careerGrowthRate": c.get("career_growth_rate", 1.0),
         "githubActivity": c.get("github_activity", 0.5), "openSourcePRs": c.get("open_source_contribs", 0),
     } for c in scored_list]
     df = pd.DataFrame(rows)
     detector = HiddenGemDetector()
     detector.fit(df)
-    gems = detector.detect(df, top_k=n)
+    gems = detector.detect(df, top_k=len(scored_list))
     return set(gems[gems["gem_score"] >= 50]["id"].tolist())
 
 
 def build_candidate_knowledge_base(n: int = 200) -> list[CandidateDocument]:
-    from data import raw_candidates
-    from ml.scorer import score_candidate
+    from data import get_candidates
+    from ml.scorer import score_candidates
 
-    candidates_to_use = raw_candidates[:n]
+    candidates_to_use = score_candidates(get_candidates()[:n])
     documents = []
 
-    gem_ids = _detect_hidden_gems(n)
+    if not candidates_to_use:
+        return documents
+    gem_ids = _detect_hidden_gems(candidates_to_use)
 
     for c in candidates_to_use:
         cid = c["id"]
@@ -62,7 +59,7 @@ def build_candidate_knowledge_base(n: int = 200) -> list[CandidateDocument]:
         skills = c["skills"]
         yoe = c.get("years_experience", 0)
         loc = c["location"]
-        scored = score_candidate(dict(c))
+        scored = c
 
         success_score = scored.get("successScore", 50)
         technical_fit = scored.get("technicalFit", 50)
@@ -124,19 +121,10 @@ def build_candidate_knowledge_base(n: int = 200) -> list[CandidateDocument]:
     return documents
 
 
-_encoder: SentenceTransformer | None = None
-
-
-def _get_encoder(model_name: str = "all-MiniLM-L6-v2") -> SentenceTransformer:
-    global _encoder
-    if _encoder is None:
-        _encoder = SentenceTransformer(model_name)
-    return _encoder
-
-
 class VectorStore:
-    def __init__(self, model_name: str = "all-MiniLM-L6-v2", encoder: SentenceTransformer | None = None):
-        self.encoder = encoder or _get_encoder(model_name)
+    def __init__(self, encoder: SentenceTransformer | None = None):
+        from ml.ranker import get_encoder
+        self.encoder = encoder or get_encoder()
         self.index = None
         self.documents: list[CandidateDocument] = []
 
@@ -219,8 +207,14 @@ When answering:
     def __init__(self, vector_store: VectorStore, groq_api_key: str | None = None):
         self.store = vector_store
         self.groq_api_key = groq_api_key or os.environ.get("GROQ_API_KEY")
+        self.groq_model = os.getenv("GROQ_MODEL") or "openai/gpt-oss-120b"
         self.groq_client: Groq | None = None
         self.history: list[dict] = []
+
+    def _groq_options(self) -> dict:
+        if self.groq_model.startswith("openai/gpt-oss-"):
+            return {"reasoning_effort": "low"}
+        return {}
 
     def _classify_intent(self, query: str) -> str:
         q = query.lower()
@@ -256,14 +250,15 @@ When answering:
             if self.groq_client is None:
                 self.groq_client = Groq(api_key=self.groq_api_key)
             resp = self.groq_client.chat.completions.create(
-                model="llama-3.3-70b-versatile",
+                model=self.groq_model,
                 messages=[
                     {"role": "system", "content": "Extract companies, skills and roles from the query. "
                      "Return ONLY a comma-separated list. If none found, return empty string."},
                     {"role": "user", "content": user_message},
                 ],
                 temperature=0.0,
-                max_tokens=128,
+                max_completion_tokens=512,
+                **self._groq_options(),
             )
             raw = resp.choices[0].message.content.strip()
             terms = [t.strip() for t in raw.split(",") if t.strip()] if raw else []
@@ -285,10 +280,11 @@ When answering:
                 {"role": "user", "content": f"Context:\n{context}\n\nQuestion: {user_message}"},
             ]
             resp = self.groq_client.chat.completions.create(
-                model="llama-3.3-70b-versatile",
+                model=self.groq_model,
                 messages=messages,
                 temperature=0.3,
-                max_tokens=1024,
+                max_completion_tokens=2048,
+                **self._groq_options(),
             )
             return resp.choices[0].message.content
         except Exception:

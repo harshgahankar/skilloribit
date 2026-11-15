@@ -32,10 +32,10 @@ venv/
 *.sw?
 
 
+# Local configuration and secrets
 .env
-.env.local
-.env.production
-.env.development
+.env.*
+!.env.example
 
 # Generated ML artifacts
 skillorbit-backend/ml/*.pkl
@@ -58,7 +58,17 @@ dist/
 
 # Database
 *.db
+*.db-journal
+*.db-shm
+*.db-wal
 *.sqlite
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-shm
+*.sqlite3-wal
 instance/
 
 # ML experiment tracking

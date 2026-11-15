@@ -126,13 +126,13 @@ def recruitability_features_from_real(candidate: dict) -> dict:
     }
 
 
-def generate_recruitability_data(n: int = 3000, seed: int = 42) -> pd.DataFrame:
+def generate_recruitability_data(n: int = 3000, seed: int = 42, *, reference: bool = False) -> pd.DataFrame:
     """Build recruitability training data from real candidate records."""
-    np.random.seed(seed)
+    rng = np.random.default_rng(seed)
 
-    from data import raw_candidates, get_nested_raw
+    from data import get_candidates, get_nested_raw
     rows = []
-    for i, c in enumerate(raw_candidates):
+    for i, c in enumerate([] if reference else get_candidates()):
         if i >= n:
             break
         raw_nested = get_nested_raw(c["id"])
@@ -140,7 +140,13 @@ def generate_recruitability_data(n: int = 3000, seed: int = 42) -> pd.DataFrame:
         row["candidate_id"] = c["id"]
         rows.append(row)
 
-    df = pd.DataFrame(rows)
+    if rows:
+        df = pd.DataFrame(rows)
+    else:
+        bounds = [84, 30, 10, 84, 40, 50, 365, 1, 240, 5, 4, 1, 1, 8, 1, 40, 84]
+        df = pd.DataFrame(rng.random((n, len(bounds))) * np.array(bounds), columns=FEATURE_COLS)
+        for field in ("open_to_work_flag", "attended_career_event"):
+            df[field] = rng.integers(0, 2, size=n)
 
     log_odds = (
         -2.0
@@ -157,10 +163,10 @@ def generate_recruitability_data(n: int = 3000, seed: int = 42) -> pd.DataFrame:
         + 0.5  * df["profile_completeness"]
         + 0.03 * df["below_market_salary_pct"].clip(0, 40)
         + 0.02 * df["no_promotion_months"].clip(0, 36)
-        + np.random.normal(0, 0.5, len(df))
+        + rng.normal(0, 0.5, len(df))
     )
     prob = 1 / (1 + np.exp(-log_odds))
-    df["is_recruitable"] = (np.random.uniform(0, 1, len(df)) < prob).astype(int)
+    df["is_recruitable"] = (rng.uniform(0, 1, len(df)) < prob).astype(int)
     return df.round(3)
 
 
@@ -182,9 +188,9 @@ class RecruitabilityModel:
             subsample=0.8,
             colsample_bytree=0.8,
             scale_pos_weight=3,
-            use_label_encoder=False,
             eval_metric="logloss",
             random_state=42,
+            n_jobs=2,
         )
         self._feature_importance = None
         self._fitted = False

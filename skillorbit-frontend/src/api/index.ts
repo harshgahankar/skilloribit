@@ -2,7 +2,7 @@ import { api } from "./client";
 import type { Candidate, Job, ShortlistItem } from "../types";
 
 export function fetchJobs() {
-  return api.get<Job[]>("/jobs");
+  return api.get<Job[]>("/jobs/");
 }
 
 export function fetchJob(id: string) {
@@ -19,7 +19,7 @@ export type JobCreatePayload = {
 };
 
 export function createJob(job: JobCreatePayload) {
-  return api.post<Job>("/jobs", job);
+  return api.post<Job>("/jobs/", job);
 }
 
 export function activateJob(jobId: string) {
@@ -27,7 +27,7 @@ export function activateJob(jobId: string) {
 }
 
 export function fetchCandidates() {
-  return api.get<Candidate[]>("/candidates");
+  return api.get<Candidate[]>("/candidates/");
 }
 
 export type RankedCandidate = {
@@ -64,7 +64,7 @@ export function fetchHiddenGems() {
 }
 
 export function fetchShortlist() {
-  return api.get<ShortlistItem[]>("/shortlist");
+  return api.get<ShortlistItem[]>("/shortlist/");
 }
 
 export function fetchShortlistStats() {
@@ -116,7 +116,7 @@ export function healthCheck() {
 
 // ── Feature 3: JD Skill Extraction ──────────────────────────────────
 
-export function extractJDSkills(jdText: string) {
+export function extractJDSkills(jdText: string, useZeroShot = false) {
   return api.post<{
     role_title: string;
     role_category: string;
@@ -147,7 +147,7 @@ export function extractJDSkills(jdText: string) {
       nice_to_have_count: number;
       categories_covered: string[];
     };
-  }>("/jd-skills/extract", { jd_text: jdText });
+  }>("/jd-skills/extract", { jd_text: jdText, use_zero_shot: useZeroShot });
 }
 
 // ── Feature 4: Hidden Gem Detection ─────────────────────────────────
@@ -351,14 +351,20 @@ export function getMarketReport() {
 
 // ── Feature 9: Recruitability Prediction ────────────────────────────
 
+type Recruitability = {
+  recruitable_prob: number;
+  recruitable_label: string;
+  top_signals: { feature: string; value: number; direction: string; importance: number }[];
+  urgency_flag: boolean;
+  recommended_action: string;
+};
+
 export function predictRecruitability(candidate: Record<string, number>) {
-  return api.post<{
-    recruitable_prob: number;
-    recruitable_label: string;
-    top_signals: { feature: string; value: number; direction: string; importance: number }[];
-    urgency_flag: boolean;
-    recommended_action: string;
-  }>("/recruitability/predict", { candidate });
+  return api.post<Recruitability>("/recruitability/predict", { candidate });
+}
+
+export function fetchCandidateRecruitability(id: string) {
+  return api.get<Recruitability>(`/recruitability/candidate/${encodeURIComponent(id)}`);
 }
 
 export function batchPredictRecruitability(candidates: { candidate_id: string; name: string; features: Record<string, number> }[]) {
@@ -369,14 +375,14 @@ export function batchPredictRecruitability(candidates: { candidate_id: string; n
 
 // ── Feature 10: Copilot / RAG Chatbot ───────────────────────────────
 
-export function copilotQuery(query: string, topK: number = 8) {
+export function copilotQuery(query: string, topK: number = 8, history: { role: "user" | "assistant"; content: string }[] = []) {
   return api.post<{
     answer: string;
     intent: string;
     sources: string[];
     chunks_used: number;
     latency_s: number;
-  }>("/copilot/query", { query, top_k: topK });
+  }>("/copilot/query", { query, top_k: topK, history: history.slice(-6).map(({ role, content }) => ({ role, content: content.slice(0, 6000) })) });
 }
 
 export function copilotReset() {

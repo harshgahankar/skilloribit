@@ -2,17 +2,12 @@ from fastapi import APIRouter, HTTPException
 from models import JDExtractRequest, JDExtractResponse, ExtractedSkillOut
 from ml.jd_skill_extractor import JDSkillExtractor
 
-_extractor: JDSkillExtractor | None = None
+from functools import lru_cache
 
 
+@lru_cache(maxsize=2)
 def get_extractor(use_zero_shot: bool = False) -> JDSkillExtractor:
-    global _extractor
-    if _extractor is None:
-        try:
-            _extractor = JDSkillExtractor(use_zero_shot=use_zero_shot)
-        except Exception as e:
-            raise RuntimeError(f"Failed to load spaCy model: {e}")
-    return _extractor
+    return JDSkillExtractor(use_zero_shot=use_zero_shot)
 
 
 router = APIRouter()
@@ -24,7 +19,7 @@ def extract_jd_skills(req: JDExtractRequest):
         raise HTTPException(status_code=400, detail="jd_text cannot be empty")
     try:
         extractor = get_extractor(use_zero_shot=req.use_zero_shot)
-    except RuntimeError as e:
+    except (OSError, RuntimeError) as e:
         raise HTTPException(status_code=500, detail=str(e))
     try:
         result = extractor.extract(req.jd_text)

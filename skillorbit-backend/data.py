@@ -1,6 +1,7 @@
 import json
 import os
 import random
+from contextvars import ContextVar
 
 _BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
 _DEFAULT_DATA_PATH = os.path.join(_BACKEND_DIR, "data", "candidates.jsonl")
@@ -177,20 +178,26 @@ def load_candidates(path: str | None = None) -> list[dict]:
 
 _raw_nested: dict[str, dict] = {}
 raw_candidates = load_candidates()
+active_candidates: ContextVar[dict[str, dict] | None] = ContextVar("active_candidates", default=None)
+
+
+def get_candidates() -> list[dict]:
+    active = active_candidates.get()
+    if active is None:
+        return raw_candidates
+    return [_transform_candidate(raw) for raw in active.values()]
 
 
 def get_nested_raw(candidate_id: str) -> dict | None:
-    return _raw_nested.get(candidate_id)
-
-
-# Pre-compute ML scores in batch for all loaded candidates
-from ml.scorer import precompute_batch
-if raw_candidates:
-    precompute_batch(raw_candidates)
+    active = active_candidates.get()
+    return (_raw_nested if active is None else active).get(candidate_id)
 
 
 def get_total_candidate_count() -> int:
     """Count total lines in the dataset without loading all candidates."""
+    active = active_candidates.get()
+    if active is not None:
+        return len(active)
     path = RAW_CANDIDATES_PATH
     if not os.path.isfile(path):
         return len(raw_candidates)

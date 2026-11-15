@@ -1,26 +1,12 @@
-import os
 import pandas as pd
-import numpy as np
 from fastapi import APIRouter, HTTPException
 from models import HiddenGemDetectRequest, HiddenGemDetectResponse, HiddenGemResult
 from ml.hidden_gem_detector import HiddenGemDetector
-from ml.scorer import score_candidate
-from data import raw_candidates
-
-_detector: HiddenGemDetector | None = None
-
-
-def get_detector() -> HiddenGemDetector:
-    global _detector
-    if _detector is None:
-        _detector = HiddenGemDetector()
-        df = _build_candidate_df()
-        _detector.fit(df)
-    return _detector
-
+from ml.scorer import score_candidates
+from data import get_candidates
 
 def _build_candidate_df() -> pd.DataFrame:
-    scored = [score_candidate(dict(c)) for c in raw_candidates]
+    scored = score_candidates(get_candidates())
     rows = []
     for c in scored:
         rows.append({
@@ -33,7 +19,7 @@ def _build_candidate_df() -> pd.DataFrame:
             "skillMatch":       c.get("skillMatch", 50),
             "experienceLevel":  c.get("experienceMatch", 50),
             "careerGrowth":     c.get("careerGrowth", 50),
-            "learningVelocity": c.get("learningVelocity", 0.5),
+            "learningVelocity": c.get("learningVelocity", 0) / 100,
             "careerGrowthRate": c.get("career_growth_rate", 1.0),
             "githubActivity":   c.get("github_activity", 0.5),
             "openSourcePRs":    c.get("open_source_contribs", 0),
@@ -47,8 +33,10 @@ router = APIRouter()
 @router.post("/detect", response_model=HiddenGemDetectResponse)
 def detect_hidden_gems(req: HiddenGemDetectRequest):
     try:
-        detector = get_detector()
         df = _build_candidate_df()
+        if df.empty:
+            return HiddenGemDetectResponse(gems=[])
+        detector = HiddenGemDetector()
         detector.fit(df)
         gems = detector.detect(df, top_k=req.top_k)
         results = []
@@ -61,7 +49,7 @@ def detect_hidden_gems(req: HiddenGemDetectRequest):
                 company=row.get("company", ""),
                 successScore=round(row["successScore"], 1),
                 skillMatch=round(row["skillMatch"], 1),
-                learningVelocity=round(row["learningVelocity"], 3),
+                learningVelocity=round(row["learningVelocity"] * 100, 1),
                 gem_score=row["gem_score"],
                 gem_reason=row["gem_reason"],
             ))

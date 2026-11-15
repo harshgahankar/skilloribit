@@ -1,0 +1,13 @@
+xgboost==3.3.0
+scikit-learn==1.9.0
+pandas==3.0.3
+numpy==2.4.6
+joblib==1.5.3
+sentence-transformers==5.6.0
+spacy>=3.7,<4
+https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+faiss-cpu==1.14.3
+shap>=0.46,<1
+statsmodels>=0.14,<1
+imbalanced-learn>=0.14,<1
+groq>=0.9

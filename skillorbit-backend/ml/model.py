@@ -50,6 +50,7 @@ class CandidateSuccessModel:
             subsample=0.8,
             colsample_bytree=0.8,
             random_state=42,
+            n_jobs=2,
             eval_metric="mae",
         )
         self.scaler = MinMaxScaler()

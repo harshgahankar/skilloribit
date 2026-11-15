@@ -1,0 +1,8 @@
+[
+  {"id":"TEST-01","name":"Avery Morgan","role":"Frontend Engineer","company":"Example Studio","location":"Remote","years_experience":4,"skills":["JS","React","Postgres","CSS"],"summary":"Mentored new teammates, reviewed pull requests, and wrote accessibility documentation.","open_to_work":true,"github_activity":65,"response_time_hours":8},
+  {"id":"TEST-02","name":"Riley Patel","role":"Full-Stack Engineer","company":"Example Labs","location":"Bengaluru","years_experience":6,"skills":["JavaScript","React","PostgreSQL","Node.js","Docker"],"summary":"Led a migration, resolved production incidents, and documented cross-team design decisions.","open_to_work":false,"github_activity":82,"response_time_hours":21},
+  {"id":"TEST-03","name":"Jordan Chen","role":"Frontend Developer","company":"Example Studio","location":"Remote","years_experience":2.5,"skills":["ECMAScript","ReactJS","CSS"]},
+  {"id":"TEST-04","name":"Casey Rivera","role":"Backend Engineer","company":"Example Systems","location":"Mumbai","years_experience":5,"skills":["JavaScript","Postgres","NodeJS","Docker"]},
+  {"id":"TEST-05","name":"Taylor Kim","role":"Data Engineer","company":"Example Labs","location":"Pune","years_experience":3,"skills":["Python","SQL","Airflow","PostgreSQL"]},
+  {"id":"TEST-06","name":"Morgan Das","role":"Cloud Engineer","company":"Example Systems","location":"Remote","years_experience":4,"skills":["K8s","AWS","Terraform","Docker"]}
+]

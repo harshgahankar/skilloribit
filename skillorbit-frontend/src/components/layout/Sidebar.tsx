@@ -1,7 +1,9 @@
+import { useContext, useState } from "react";
 import {
   BrainCircuit,
   Briefcase,
   FileDown,
+  FileUp,
   Gem,
   LayoutDashboard,
   LogOut,
@@ -13,6 +15,8 @@ import {
   Bot,
 } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
+import { clearSession, signOut } from "../../api/workspace";
+import { accountContext } from "../workspace/accountContext";
 
 const navItems = [
   { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
@@ -25,12 +29,25 @@ const navItems = [
   { label: "Shortlist Export", path: "/shortlist-export", icon: FileDown },
   { label: "Market Insight", path: "/market-insight", icon: BarChart3 },
   { label: "AI Copilot", path: "/copilot", icon: Bot },
+  { label: "Upload Dataset", path: "/workspace", icon: FileUp },
 ];
 
 export default function Sidebar() {
   const navigate = useNavigate();
+  const account = useContext(accountContext);
+  const [signingOut, setSigningOut] = useState(false);
 
-  function handleLogout() {
+  async function handleLogout() {
+    if (account) {
+      setSigningOut(true);
+      try {
+        await signOut();
+      } finally {
+        clearSession();
+        navigate("/", { replace: true });
+      }
+      return;
+    }
     localStorage.removeItem("skillorbit-auth");
     navigate("/");
   }
@@ -56,7 +73,7 @@ export default function Sidebar() {
       </div>
 
       {/* Navigation */}
-      <nav className="mt-2 flex flex-1 flex-col">
+      <nav className="mt-2 flex min-h-0 flex-1 flex-col overflow-y-auto">
         {navItems.map((item) => {
           const Icon = item.icon;
 
@@ -84,18 +101,19 @@ export default function Sidebar() {
       <div className="mt-auto border-t border-white/10 p-4">
         <div className="flex items-center gap-3 rounded-xl bg-white/8 p-2">
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-xs font-extrabold">
-            AC
+            {account?.account.email.slice(0, 2).toUpperCase() ?? "AC"}
           </div>
 
-          <div>
-            <p className="text-xs font-extrabold text-white">Alex Chen</p>
-            <p className="text-[10px] text-white/60">Senior Lead Recruiter</p>
+          <div className="min-w-0">
+            <p className="truncate text-xs font-extrabold text-white" title={account?.account.email}>{account?.account.email ?? "Alex Chen"}</p>
+            <p className="text-[10px] text-white/60">{account ? "Recruiter" : "Senior Lead Recruiter"}</p>
           </div>
         </div>
 
         <button
           type="button"
-          onClick={handleLogout}
+          onClick={() => { void handleLogout().catch(() => undefined); }}
+          disabled={signingOut}
           className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-xs font-extrabold text-white transition hover:bg-white/20 active:scale-[0.98]"
         >
           <LogOut className="h-4 w-4" />

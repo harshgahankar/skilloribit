@@ -43,18 +43,15 @@ export default function CandidateDiscoveryPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_SIZE = 25;
 
-  const [skillMatch, setSkillMatch] = useState(50);
-  const [experienceMax, setExperienceMax] = useState(15);
-  const [successScore, setSuccessScore] = useState(50);
+  const [skillMatch, setSkillMatch] = useState(0);
+  const [experienceMax, setExperienceMax] = useState(100);
+  const [successScore, setSuccessScore] = useState(0);
   const [hiddenGemsOnly, setHiddenGemsOnly] = useState(false);
   const [remoteCandidates, setRemoteCandidates] = useState(false);
   const [highRecruitability, setHighRecruitability] = useState(false);
-  const [jdSkillNames, setJdSkillNames] = useState<string[]>([]);
-
   useEffect(() => {
     if (jdResult) {
       if (jdResult.max_years) setExperienceMax(jdResult.max_years);
-      setJdSkillNames(jdResult.must_have_skills.map((s) => s.name.toLowerCase()));
       setSkillMatch(0);
       setSuccessScore(0);
     }
@@ -160,9 +157,9 @@ export default function CandidateDiscoveryPage() {
   }, [hiddenGemsOnly, jdText]);
 
   function clearFilters() {
-    setSkillMatch(jdResult ? 0 : 50);
-    setExperienceMax(jdResult?.max_years ?? 15);
-    setSuccessScore(jdResult ? 0 : 50);
+    setSkillMatch(0);
+    setExperienceMax(100);
+    setSuccessScore(0);
     setHiddenGemsOnly(false);
     setRemoteCandidates(false);
     setHighRecruitability(false);
@@ -176,11 +173,6 @@ export default function CandidateDiscoveryPage() {
     if (!isNaN(expYears) && expYears > experienceMax) return false;
     if (highRecruitability && (c.recruitability ?? 0) < 80) return false;
     if (remoteCandidates && !c.location.toLowerCase().includes("remote")) return false;
-    if (jdSkillNames.length > 0) {
-      const candidateSkills = c.skills.map((s) => s.toLowerCase());
-      const hasMatch = jdSkillNames.some((js) => candidateSkills.includes(js));
-      if (!hasMatch) return false;
-    }
     return true;
   });
 
@@ -308,7 +300,7 @@ export default function CandidateDiscoveryPage() {
                   <ControlledRange
                     label="Skill Match"
                     displayValue={`${skillMatch}%+`}
-                    min={50}
+                    min={0}
                     max={100}
                     currentValue={skillMatch}
                     onChange={setSkillMatch}
@@ -316,9 +308,9 @@ export default function CandidateDiscoveryPage() {
 
                   <ControlledRange
                     label="Experience Years"
-                    displayValue={`5 - ${experienceMax}`}
-                    min={5}
-                    max={15}
+                    displayValue={experienceMax === 100 ? "Any" : `Up to ${experienceMax}`}
+                    min={0}
+                    max={100}
                     currentValue={experienceMax}
                     onChange={setExperienceMax}
                   />
@@ -349,7 +341,7 @@ export default function CandidateDiscoveryPage() {
                   <ControlledRange
                     label="Min Success Score"
                     displayValue={`${successScore}`}
-                    min={50}
+                    min={0}
                     max={100}
                     currentValue={successScore}
                     onChange={setSuccessScore}

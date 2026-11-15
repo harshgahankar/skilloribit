@@ -4,65 +4,65 @@ const problemCards = [
   {
     icon: "filter_list_off",
     title: "Keyword matching",
-    text: "Relying on exact word matches excludes highly qualified candidates who use different terminology.",
+    text: "Candidates may list the same skill under different names, such as JS and JavaScript.",
   },
   {
     icon: "timer_off",
-    title: "Time waste",
-    text: "Recruiters spend 60% of their time filtering irrelevant resumes instead of talking to top talent.",
+    title: "Manual review",
+    text: "Reviewing candidates across separate spreadsheets can make it hard to compare records consistently.",
   },
   {
     icon: "diamond",
-    title: "Hidden gems",
-    text: "Non-obvious candidates with perfect skill transferability are buried at the bottom of the pile.",
+    title: "Inconsistent data",
+    text: "Exports from different systems may use different headers for the same candidate fields.",
   },
   {
     icon: "help_outline",
     title: "No explanation",
-    text: "Traditional AI ranking gives a score without explaining why a candidate is a good fit.",
+    text: "An overall score is easier to interpret alongside the skills it counts and the requirements that are missing.",
   },
 ];
 
 const features = [
   {
     icon: "psychology",
-    title: "Deep Job Understanding",
-    text: "AI analyzes your job description to identify not just keywords, but the implicit soft skills and core technical competencies required for success.",
+    title: "Job Criteria",
+    text: "Set must-have and preferred skills, or use a job description to find skills listed in your dataset.",
     iconWrap: "bg-primary/5",
     iconClass: "text-primary",
   },
   {
     icon: "dns",
-    title: "Candidate DNA",
-    text: "We map millions of data points from resumes, social presence, and work history to create a holistic profile of every professional.",
+    title: "Dataset Import",
+    text: "Preview candidate records and map your source columns before importing.",
     iconWrap: "bg-tertiary-container/5",
     iconClass: "text-tertiary-container",
   },
   {
     icon: "hub",
-    title: "Hybrid Retrieval",
-    text: "Combining traditional Boolean search with semantic vector search for better coverage and relevance across your talent pool.",
+    title: "Candidate Search",
+    text: "Search your workspace by name, role, company, location, or skill.",
     iconWrap: "bg-secondary-container/5",
     iconClass: "text-secondary-container",
   },
   {
     icon: "leaderboard",
-    title: "Predictive Ranking",
-    text: "Advanced ranking algorithms that predict the likelihood of a candidate succeeding in your company culture and team structure.",
+    title: "Skill-Based Ranking",
+    text: "Compare candidates by listed skills and prioritize those who meet every must-have.",
     iconWrap: "bg-primary/5",
     iconClass: "text-primary",
   },
   {
     icon: "auto_awesome",
-    title: "Hidden Gem Discovery",
-    text: "Discover candidates from non-traditional backgrounds who have the exact transferable skills needed for difficult roles.",
+    title: "Skill Aliases",
+    text: "Compare common names and abbreviations for the same skill.",
     iconWrap: "bg-tertiary-container/5",
     iconClass: "text-tertiary-container",
   },
   {
     icon: "visibility",
-    title: "Explainable AI",
-    text: "Transparency in every recommendation. Understand exactly which signals led to a candidate's high match score.",
+    title: "Results and Export",
+    text: "Review matched skills and missing requirements, then export your filtered list.",
     iconWrap: "bg-secondary-container/5",
     iconClass: "text-secondary-container",
   },
@@ -71,23 +71,23 @@ const features = [
 const steps = [
   {
     icon: "add_circle",
-    title: "Create Job",
-    text: "Paste your JD or define the role in seconds.",
+    title: "Upload",
+    text: "Choose a candidate dataset from your device.",
   },
   {
     icon: "neurology",
-    title: "AI Understands",
-    text: "SkillOrbit extracts skills, seniority, context, and ideal candidate DNA.",
+    title: "Map Columns",
+    text: "Preview the file and choose the fields to import.",
   },
   {
     icon: "sort",
-    title: "Ranked",
-    text: "Get a ranked talent pool by success probability and recruitability.",
+    title: "Compare",
+    text: "Set job criteria and review how candidate skills match.",
   },
   {
     icon: "ios_share",
     title: "Export",
-    text: "Shortlist, compare, and export candidates to your workflow.",
+    text: "Download the results that match your filters.",
   },
 ];
 
@@ -155,7 +155,7 @@ export default function LandingPage() {
             onClick={() => navigate("/login")}
             className="rounded-lg bg-primary px-lg py-sm font-label-md text-label-md text-on-primary shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
           >
-            Launch Demo
+            Open Workspace
           </button>
         </div>
       </nav>
@@ -181,19 +181,18 @@ export default function LandingPage() {
                 auto_awesome
               </span>
               <span className="font-label-md text-xs uppercase tracking-widest text-primary">
-                AI-powered intelligent candidate discovery
+                Candidate review workspace
               </span>
             </div>
 
             <h1 className="mb-6 max-w-3xl font-display-lg text-[56px] font-extrabold leading-[1.03] tracking-[-0.04em] text-on-surface">
-              Find the candidates traditional hiring systems{" "}
-              <span className="gradient-text">miss.</span>
+              Review your candidate pool with{" "}
+              <span className="gradient-text">clear job criteria.</span>
             </h1>
 
             <p className="mb-10 max-w-xl font-body-lg text-[19px] leading-8 text-on-surface-variant">
-              SkillOrbit maps every candidate into structured intelligence,
-              predicts role success, explains rankings, and surfaces hidden
-              gems beyond keyword matching.
+              Import your own candidate data, compare listed skills against a role’s requirements,
+              and export results for your hiring workflow.
             </p>
 
             <div className="mb-12 flex flex-wrap gap-4">
@@ -210,36 +209,36 @@ export default function LandingPage() {
 
               <button
                 type="button"
-                onClick={() => navigate("/login")}
                 className="rounded-2xl border border-outline-variant bg-white/70 px-8 py-4 font-headline-md text-lg text-on-surface shadow-sm backdrop-blur-xl transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-white"
+                onClick={() => document.getElementById("demo")?.scrollIntoView()}
               >
-                View Product Demo
+                View Workspace Preview
               </button>
             </div>
 
             <div className="grid max-w-xl grid-cols-3 gap-4">
-              <HeroMetric value="100K+" label="Profiles Indexed" />
-              <HeroMetric value="92%" label="Success Score" />
-              <HeroMetric value="12min" label="Search Time" />
+              <HeroMetric value="Import" label="Candidate data" />
+              <HeroMetric value="Compare" label="Job criteria" />
+              <HeroMetric value="Export" label="Filtered results" />
             </div>
           </div>
 
           {/* Right Product Visual */}
-          <div className="relative z-10" id="demo">
+          <div className="relative z-10 scroll-mt-32" id="demo">
             <FloatingBadge
               className="-left-8 -top-8"
               icon="verified"
               iconClass="text-emerald-500"
-              title="AI Confidence"
-              text="98.4% ranking reliability"
+              title="Must-haves"
+              text="Review missing requirements"
             />
 
             <FloatingBadge
               className="-right-6 bottom-16"
               icon="diamond"
               iconClass="text-tertiary"
-              title="Hidden Gems"
-              text="47 high-potential candidates found"
+              title="Skill aliases"
+              text="Compare alternative spellings"
             />
 
             <div className="rounded-[28px] border border-white/70 bg-white/75 p-5 shadow-2xl shadow-primary/10 backdrop-blur-2xl">
@@ -251,7 +250,7 @@ export default function LandingPage() {
                       Senior AI Engineer
                     </h3>
                     <p className="text-sm text-on-surface-variant">
-                      3,482 relevant candidates ranked by SkillOrbit AI
+                      Example candidate review
                     </p>
                   </div>
 
@@ -270,18 +269,18 @@ export default function LandingPage() {
                         hub
                       </span>
                       <span className="text-sm font-extrabold text-on-surface">
-                        Talent Twin Match
+                        Job Criteria
                       </span>
                     </div>
                     <span className="rounded-full bg-primary px-3 py-1 text-xs font-bold text-white">
-                      92%
+                      Example
                     </span>
                   </div>
 
                   <div className="grid grid-cols-3 gap-2">
-                    <MiniSignal label="Skills" value="94%" />
-                    <MiniSignal label="Growth" value="91%" />
-                    <MiniSignal label="Intent" value="88%" />
+                    <MiniSignal label="Must-have" value="Python" />
+                    <MiniSignal label="Must-have" value="SQL" />
+                    <MiniSignal label="Preferred" value="Docker" />
                   </div>
                 </div>
 
@@ -290,8 +289,7 @@ export default function LandingPage() {
                   <PremiumCandidateRow
                     name="Aarav Mehta"
                     role="Senior ML Engineer"
-                    score="92%"
-                    tag="Top Match"
+                    tag="Meets must-haves"
                     tone="emerald"
                     image="https://lh3.googleusercontent.com/aida-public/AB6AXuAE80bNloxG-Ba_AJIa_UEOjC7oVZhrth6AnK2gOtEl5JZJhfhobGHnnFiXIq1zKDtIj1u3Bf2vbKxEzfr0RhZSMDA5uas8p5x_KEr2DeljK82yIZWaaXLdXIHqCWldoMz66MksUst9Lp-lKmemg1bBr2qRRoQHgkQxq4Vii9P-ZfD8c-O23A-ZVuvBap8AUXTqsra2Ngghd5IeRjllAR9_qUm76VfiXhZWwYhkZDLI0gPfJ49MMpzSISI4sxyUMOmBeJtZC9-Cq6ql"
                   />
@@ -299,8 +297,7 @@ export default function LandingPage() {
                   <PremiumCandidateRow
                     name="Jordan Chen"
                     role="Backend → MLOps"
-                    score="87%"
-                    tag="Hidden Gem"
+                    tag="Missing SQL"
                     tone="cyan"
                     image="https://lh3.googleusercontent.com/aida-public/AB6AXuCxrRaxsypRgEBxM4ZExFgunGAuHv7KYS2hanpHUNXkvLKgUpwhGiCehxkzZ-MG5dWtIBLElsoe3MNIE9fcKHahXfShzwt3G6FNlzmKMcTqlCxlgSEyhKxRVcu1vNYj305FjMnN9pRTojOTdcLLhxpbht1GoRzq-iloetItJfSnSHQyKUrBMmeEQDrMw5jvlbPMe0dt8vtcIwsg1VDtC3PifBM8u-DlZX9SO0XUAYD4x_uZMSykxjofpVtDXdUPMQKZcVVzU-_WUmb_"
                   />
@@ -313,13 +310,11 @@ export default function LandingPage() {
                       auto_awesome
                     </span>
                     <span className="text-xs font-extrabold uppercase tracking-widest">
-                      AI Ranking Explanation
+                      Match details
                     </span>
                   </div>
                   <p className="text-xs leading-5 text-on-surface-variant">
-                    Jordan is surfaced as a hidden gem because Docker, AWS,
-                    Terraform, and backend ownership indicate fast Kubernetes
-                    adaptability.
+                    The example shows which listed skills match the job criteria and which must-haves still need review.
                   </p>
                 </div>
               </div>
@@ -332,7 +327,7 @@ export default function LandingPage() {
       <section className="border-y border-outline-variant/30 bg-white/60 px-lg py-8 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 md:flex-row">
           <p className="font-label-md text-xs uppercase tracking-widest text-on-surface-variant">
-            Built for high-growth hiring teams
+            Recruiting workflows
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-6 text-sm font-extrabold text-on-surface-variant/70">
@@ -350,11 +345,10 @@ export default function LandingPage() {
         <div className="mx-auto max-w-7xl">
           <div className="mb-16 text-center">
             <h2 className="mb-4 font-headline-lg text-headline-lg text-on-surface">
-              Traditional hiring filters miss the best talent
+              Common challenges in candidate review
             </h2>
             <p className="mx-auto max-w-2xl font-body-md text-body-md text-on-surface-variant">
-              Manual screening is broken. Keyword matching ignores potential,
-              culture fit, and transferable expertise.
+              Candidate records can vary in structure and terminology, especially across different sources.
             </p>
           </div>
 
@@ -372,13 +366,10 @@ export default function LandingPage() {
           <div className="mb-16 flex flex-col items-end justify-between gap-8 md:flex-row">
             <div className="max-w-2xl">
               <h2 className="mb-4 font-headline-lg text-headline-lg text-on-surface">
-                SkillOrbit turns candidate discovery into predictive
-                intelligence
+                Tools for reviewing your candidate dataset
               </h2>
               <p className="font-body-md text-body-md text-on-surface-variant">
-                It combines semantic retrieval, candidate DNA, ranking
-                explanations, and hidden gem detection into one recruiter-first
-                workflow.
+                Import candidate records, apply your job criteria, and review the skills behind each match.
               </p>
             </div>
 
@@ -387,7 +378,7 @@ export default function LandingPage() {
               onClick={() => navigate("/login")}
               className="rounded-lg bg-secondary-container/10 px-lg py-3 font-label-md text-label-md text-primary transition-all hover:bg-secondary-container/20"
             >
-              View Full Feature List
+              Open Workspace
             </button>
           </div>
 
@@ -407,7 +398,7 @@ export default function LandingPage() {
         <div className="relative mx-auto max-w-7xl">
           <div className="mb-20 text-center">
             <h2 className="font-headline-lg text-headline-lg text-on-surface">
-              Precision hiring in four simple steps
+              How the workspace works
             </h2>
           </div>
 
@@ -423,40 +414,32 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Success Score Highlight */}
+      {/* Candidate review details */}
       <section className="px-lg py-24">
         <div className="mx-auto grid max-w-7xl items-center gap-16 lg:grid-cols-2">
           <div className="order-2 lg:order-1">
             <div className="grid grid-cols-2 gap-4">
               <ScoreTile
-                value="94%"
-                label="Technical Fit"
+                icon="checklist"
+                label="Required skills"
                 valueClass="text-emerald-600"
-                barClass="bg-emerald-500"
-                width="94%"
               />
               <ScoreTile
-                value="88%"
-                label="Recruitability"
+                icon="stars"
+                label="Preferred skills"
                 valueClass="text-blue-600"
-                barClass="bg-blue-500"
-                width="88%"
               />
               <ScoreTile
-                value="91%"
-                label="Growth Potential"
+                icon="rule"
+                label="Missing requirements"
                 valueClass="text-amber-500"
-                barClass="bg-amber-500"
-                width="91%"
               />
 
               <div className="relative overflow-hidden rounded-2xl border-2 border-primary/20 bg-primary/5 p-lg shadow-lg">
                 <div className="relative z-10">
-                  <div className="mb-1 text-4xl font-bold text-primary">
-                    92%
-                  </div>
-                  <div className="font-label-md text-[10px] font-extrabold uppercase tracking-widest text-on-surface-variant">
-                    Success Score
+                  <span aria-hidden="true" className="material-symbols-outlined mb-1 text-3xl text-primary">assessment</span>
+                  <div className="font-label-md text-on-surface">
+                    Skill coverage
                   </div>
                 </div>
 
@@ -469,18 +452,16 @@ export default function LandingPage() {
 
           <div className="order-1 lg:order-2">
             <h2 className="mb-6 font-headline-lg text-headline-lg text-on-surface">
-              Quantifiable insights for data-driven hiring
+              See what contributed to each match
             </h2>
             <p className="mb-8 font-body-lg text-body-lg text-on-surface-variant">
-              Stop guessing. SkillOrbit provides a multi-factor score that
-              analyzes everything from technical strength to the likelihood of a
-              candidate engaging with your hiring process.
+              Skill coverage shows how many of your criteria appear in each candidate’s listed skills.
             </p>
 
             <ul className="space-y-4">
-              <CheckItem text="Verified skill assessment through history analysis" />
-              <CheckItem text="Market-driven salary expectation modeling" />
-              <CheckItem text="Team-fit dynamics based on behavioral patterns" />
+              <CheckItem text="Review each matched skill" />
+              <CheckItem text="Filter for candidates who meet all must-haves" />
+              <CheckItem text="Export your filtered results" />
             </ul>
           </div>
         </div>
@@ -494,12 +475,11 @@ export default function LandingPage() {
 
           <div className="relative z-10">
             <h2 className="mb-8 font-display-lg text-headline-lg text-on-primary md:text-display-lg">
-              Ready to find your next best hire?
+              Review a candidate dataset
             </h2>
 
             <p className="mx-auto mb-12 max-w-xl font-body-lg text-body-lg text-on-primary/80">
-              Build a recruiter workflow that explains why candidates fit,
-              where risk exists, and which hidden gems deserve attention.
+              Sign in to import a file and compare candidate skills against your criteria.
             </p>
 
             <div className="flex flex-wrap justify-center gap-4">
@@ -513,10 +493,10 @@ export default function LandingPage() {
 
               <button
                 type="button"
-                onClick={() => navigate("/login")}
+                onClick={() => document.getElementById("demo")?.scrollIntoView()}
                 className="rounded-xl border-2 border-white/30 bg-transparent px-xl py-4 font-headline-md text-lg text-on-primary transition-all hover:bg-white/10"
               >
-                Explore Demo
+                View Workspace Preview
               </button>
             </div>
           </div>
@@ -539,7 +519,7 @@ export default function LandingPage() {
           </div>
 
           <p className="font-body-sm text-body-sm text-on-surface-variant">
-            © 2024 SkillOrbit AI. All rights reserved.
+            © SkillOrbit. All rights reserved.
           </p>
 
           <div className="flex gap-8">
@@ -625,14 +605,12 @@ function MiniSignal({ label, value }: { label: string; value: string }) {
 function PremiumCandidateRow({
   name,
   role,
-  score,
   tag,
   tone,
   image,
 }: {
   name: string;
   role: string;
-  score: string;
   tag: string;
   tone: "emerald" | "cyan";
   image: string;
@@ -663,7 +641,6 @@ function PremiumCandidateRow({
         >
           {tag}
         </span>
-        <p className="mt-1 text-lg font-extrabold text-primary">{score}</p>
       </div>
     </div>
   );
@@ -748,27 +725,20 @@ function StepCard({
 }
 
 function ScoreTile({
-  value,
+  icon,
   label,
   valueClass,
-  barClass,
-  width,
 }: {
-  value: string;
+  icon: string;
   label: string;
   valueClass: string;
-  barClass: string;
-  width: string;
 }) {
   return (
     <div className="rounded-2xl border border-outline-variant bg-white p-lg shadow-sm transition-shadow hover:shadow-md">
-      <div className={`mb-1 text-3xl font-bold ${valueClass}`}>{value}</div>
+      <span aria-hidden="true" className={`material-symbols-outlined mb-1 text-3xl ${valueClass}`}>{icon}</span>
 
       <div className="font-label-md text-on-surface">{label}</div>
 
-      <div className="mt-4 h-1 overflow-hidden rounded-full bg-surface-container">
-        <div className={`h-full ${barClass}`} style={{ width }} />
-      </div>
     </div>
   );
 }

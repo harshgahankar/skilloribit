@@ -1,10 +1,16 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { login } from "../api";
+import { authenticate } from "../api/workspace";
+import type { Account } from "../api/workspace";
 
-export default function LoginPage() {
+export default function LoginPage({ onAccount, checkingSession = false }: {
+  onAccount?: (account: Account) => void;
+  checkingSession?: boolean;
+}) {
   const navigate = useNavigate();
 
+  const [registering, setRegistering] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -20,10 +26,16 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      await login(email, password);
-      navigate("/dashboard");
-    } catch {
-      setError("Invalid credentials. Please try again.");
+      if (onAccount) {
+        const account = await authenticate(registering ? "register" : "login", email, password);
+        if (!account) throw new Error("Could not load your account.");
+        onAccount(account);
+      } else {
+        await login(email, password);
+        navigate("/dashboard");
+      }
+    } catch (cause) {
+      setError(onAccount && cause instanceof Error ? cause.message : "Invalid credentials. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -56,17 +68,15 @@ export default function LoginPage() {
             </div>
 
             <p className="mb-2 font-display-lg text-[38px] font-bold leading-[42px] tracking-[-0.03em] text-white">
-              Beyond matching.
+              Candidate review.
               <br />
               <span className="text-tertiary-fixed">
-                Predict hiring success.
+                Your data, your criteria.
               </span>
             </p>
 
             <p className="max-w-lg text-[15px] leading-6 text-primary-fixed-dim/80">
-              SkillOrbit leverages advanced neural matching to find candidates
-              that don&apos;t just fit the description, but excel in your
-              culture.
+              Upload candidate data and review listed skills against the requirements you set.
             </p>
           </div>
 
@@ -74,11 +84,11 @@ export default function LoginPage() {
           <div className="login-glass-panel ai-glow rounded-xl p-4.5 transition-all duration-500 hover:scale-[1.02]">
             <div className="mb-3 flex items-center justify-between">
               <span className="font-label-md text-label-md text-white/90">
-                Top Candidate Insights
+                Candidate Review
               </span>
 
               <span className="rounded-full bg-tertiary px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-white">
-                AI Ranked
+                Example
               </span>
             </div>
 
@@ -97,8 +107,8 @@ export default function LoginPage() {
                   <h4 className="font-headline-md text-base text-white">
                     Sarah Chen
                   </h4>
-                  <span className="text-lg font-bold text-emerald-400">
-                    98%
+                  <span className="text-sm font-semibold text-emerald-400">
+                    Meets must-haves
                   </span>
                 </div>
 
@@ -115,7 +125,7 @@ export default function LoginPage() {
                   trending_up
                 </span>
                 <span className="text-[12px] font-medium text-white/90">
-                  Fast-track potential
+                  Listed skills
                 </span>
               </div>
 
@@ -124,7 +134,7 @@ export default function LoginPage() {
                   psychology
                 </span>
                 <span className="text-[12px] font-medium text-white/90">
-                  Culture Catalyst
+                  Job criteria
                 </span>
               </div>
             </div>
@@ -133,25 +143,13 @@ export default function LoginPage() {
               <div className="flex items-center gap-2 text-xs text-white/50">
                 <span className="material-symbols-outlined text-xs">info</span>
                 <span>
-                  Candidate matched based on 14 predictive data points.
+                  Review matches and missing requirements alongside each candidate.
                 </span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Bottom Stats */}
-        <div className="absolute bottom-6 left-12 flex gap-10 text-white/40">
-          <div>
-            <p className="text-xl font-bold text-white/80">14k+</p>
-            <p className="text-xs uppercase tracking-widest">Placements</p>
-          </div>
-
-          <div>
-            <p className="text-xl font-bold text-white/80">99.2%</p>
-            <p className="text-xs uppercase tracking-widest">Retention Rate</p>
-          </div>
-        </div>
       </section>
 
       {/* Right: Login Form */}
@@ -173,16 +171,16 @@ export default function LoginPage() {
           <div className="rounded-xl border border-outline-variant bg-white p-6 shadow-sm">
             <div className="mb-5">
               <h2 className="mb-1 font-headline-lg text-[30px] font-semibold leading-9 text-on-surface">
-                Welcome Back
+                {registering ? "Create your account" : "Welcome Back"}
               </h2>
 
               <p className="font-body-md text-body-md text-on-surface-variant">
-                Access your AI recruitment dashboard.
+                Access your candidate workspace.
               </p>
             </div>
 
             {error && (
-              <div className="mb-4 rounded-lg bg-error-container/10 px-4 py-3 text-sm font-medium text-error">
+              <div role="alert" className="mb-4 rounded-lg bg-error-container/10 px-4 py-3 text-sm font-medium text-error">
                 {error}
               </div>
             )}
@@ -207,7 +205,8 @@ export default function LoginPage() {
                     id="email"
                     placeholder="name@company.com"
                     type="email"
-                    defaultValue="recruiter@skillorbit.ai"
+                    name="email"
+                    autoComplete="email"
                     required
                   />
                 </div>
@@ -225,6 +224,8 @@ export default function LoginPage() {
 
                   <button
                     type="button"
+                    disabled={!!onAccount}
+                    title={onAccount ? "Password recovery is unavailable" : undefined}
                     className="text-xs font-semibold text-primary hover:underline"
                   >
                     Forgot password?
@@ -239,9 +240,12 @@ export default function LoginPage() {
                   <input
                     className="w-full rounded-lg border border-outline-variant bg-surface-container-low py-2 pl-12 pr-12 font-body-md outline-none transition-all focus:border-primary focus:ring-2 focus:ring-primary"
                     id="password"
+                    name="password"
+                    autoComplete={registering ? "new-password" : "current-password"}
                     placeholder="••••••••"
                     type={showPassword ? "text" : "password"}
-                    defaultValue="demo123"
+                    minLength={registering ? 12 : undefined}
+                    maxLength={onAccount ? 128 : undefined}
                     required
                   />
 
@@ -258,12 +262,19 @@ export default function LoginPage() {
                 </div>
               </div>
 
+              {registering && (
+                <p className="text-sm text-on-surface-variant">
+                  Use at least 12 characters. {localStorage.getItem("skillorbit-workspace-token") &&
+                    "A previous upload from this browser will move to your account if it is still available."}
+                </p>
+              )}
+
               {/* Action Buttons */}
               <div className="space-y-md pt-sm">
                 <button
                   className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-2.5 font-label-md text-label-md text-white shadow-md transition-all hover:bg-secondary hover:shadow-lg active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
                   type="submit"
-                  disabled={loading}
+                  disabled={loading || checkingSession}
                 >
                   {loading ? (
                     <>
@@ -274,7 +285,7 @@ export default function LoginPage() {
                     </>
                   ) : (
                     <>
-                      Sign In to SkillOrbit
+                      {registering ? "Create account" : "Sign In to SkillOrbit"}
                       <span className="material-symbols-outlined text-sm">
                         arrow_forward
                       </span>
@@ -293,6 +304,8 @@ export default function LoginPage() {
                 <button
                   className="flex w-full items-center justify-center gap-3 rounded-lg border border-outline-variant bg-white py-2.5 font-label-md text-label-md text-on-surface transition-all hover:bg-surface-container-low"
                   type="button"
+                  disabled={!!onAccount}
+                  title={onAccount ? "Google sign-in is unavailable" : undefined}
                   onClick={() => navigate("/dashboard")}
                 >
                   <img
@@ -308,12 +321,14 @@ export default function LoginPage() {
             {/* Sign Up Link */}
             <div className="mt-5 text-center">
               <p className="font-body-sm text-body-sm text-on-surface-variant">
-                Don&apos;t have an account yet?
+                {registering ? "Already have an account?" : "Don't have an account yet?"}
                 <button
                   type="button"
                   className="ml-1 font-bold text-primary hover:underline"
+                  disabled={loading || checkingSession}
+                  onClick={onAccount ? () => { setRegistering(!registering); setError(""); } : undefined}
                 >
-                  Create an account
+                  {registering ? "Sign in" : "Create an account"}
                 </button>
               </p>
             </div>

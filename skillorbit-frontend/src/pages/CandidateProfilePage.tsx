@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import AppLayout from "../components/layout/AppLayout";
-import { fetchCandidate, explainCandidate, analyzeBehavioralSignals } from "../api";
+import { fetchCandidate, explainCandidate, analyzeBehavioralSignals, fetchCandidateRecruitability } from "../api";
 import type { Candidate } from "../types";
 
 const BEHAVIORAL_LABELS: Record<string, string> = {
@@ -66,6 +66,9 @@ export default function CandidateProfilePage() {
   const [explanation, setExplanation] = useState<Awaited<ReturnType<typeof explainCandidate>> | null>(null);
   const [explainLoading, setExplainLoading] = useState(true);
   const [behavioral, setBehavioral] = useState<Awaited<ReturnType<typeof analyzeBehavioralSignals>> | null>(null);
+  const [behavioralLoading, setBehavioralLoading] = useState(true);
+  const [recruitability, setRecruitability] = useState<Awaited<ReturnType<typeof fetchCandidateRecruitability>> | null>(null);
+  const [recruitabilityLoading, setRecruitabilityLoading] = useState(true);
 
   useEffect(() => {
     if (!candidateId) {
@@ -78,24 +81,36 @@ export default function CandidateProfilePage() {
     setError(false);
     setExplanation(null);
     setBehavioral(null);
+    setBehavioralLoading(true);
+    setRecruitability(null);
+    setRecruitabilityLoading(true);
     setExplainLoading(true);
+    let active = true;
 
     fetchCandidate(candidateId)
       .then((data) => {
+        if (!active) return;
         setCandidate(data);
 
         const features = buildFeatures(data);
         explainCandidate(features, 5)
-          .then(setExplanation)
-          .catch(() => setExplanation(null))
-          .finally(() => setExplainLoading(false));
+          .then((result) => { if (active) setExplanation(result); })
+          .catch(() => { if (active) setExplanation(null); })
+          .finally(() => { if (active) setExplainLoading(false); });
 
         analyzeBehavioralSignals(candidateId)
-          .then(setBehavioral)
-          .catch(() => setBehavioral(null));
+          .then((result) => { if (active) setBehavioral(result); })
+          .catch(() => { if (active) setBehavioral(null); })
+          .finally(() => { if (active) setBehavioralLoading(false); });
+
+        fetchCandidateRecruitability(candidateId)
+          .then((result) => { if (active) setRecruitability(result); })
+          .catch(() => { if (active) setRecruitability(null); })
+          .finally(() => { if (active) setRecruitabilityLoading(false); });
       })
-      .catch(() => setError(true))
-      .finally(() => setLoading(false));
+      .catch(() => { if (active) setError(true); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [candidateId]);
 
   if (loading) {
@@ -303,10 +318,30 @@ export default function CandidateProfilePage() {
                       <BehaviorSignal key={key} label={BEHAVIORAL_LABELS[key] ?? key} value={Math.round(value)} />
                     ))
                   ) : (
-                    <p className="text-sm text-on-surface-variant">Loading behavioral signals...</p>
+                    <p className="text-sm text-on-surface-variant">
+                      {behavioralLoading ? "Loading behavioral signals…" : "No behavioral analysis available. Import a profile summary or activity signals to analyze."}
+                    </p>
                   )}
                 </div>
               </div>
+            </div>
+
+            <div className="rounded-2xl border border-outline-variant bg-white p-lg">
+              <h3 className="font-headline-md text-headline-md">Recruitability Prediction</h3>
+              {recruitability ? (
+                <div className="mt-md space-y-2 text-sm text-on-surface-variant">
+                  <p><strong>{recruitability.recruitable_label}</strong> · {recruitability.recruitable_prob}% model estimate
+                    {recruitability.urgency_flag && " · Urgency flagged"}</p>
+                  <p>{recruitability.recommended_action}</p>
+                  <ul className="list-disc pl-5">
+                    {recruitability.top_signals.map((signal) => <li key={signal.feature}>{signal.feature} · {signal.direction}</li>)}
+                  </ul>
+                </div>
+              ) : (
+                <p className="mt-md text-sm text-on-surface-variant">
+                  {recruitabilityLoading ? "Loading recruitability…" : "No estimate available. Import availability or response-time data to calculate one."}
+                </p>
+              )}
             </div>
 
             {/* Experience Timeline */}

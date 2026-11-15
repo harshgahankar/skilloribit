@@ -5,7 +5,16 @@ import time
 import numpy as np
 import pandas as pd
 from sentence_transformers import SentenceTransformer
+from functools import lru_cache
+from pathlib import Path
 import faiss
+
+
+@lru_cache(maxsize=1)
+def get_encoder():
+    model = os.getenv("SKILLORBIT_EMBEDDING_MODEL") or "sentence-transformers/all-MiniLM-L6-v2"
+    cache = Path(__file__).resolve().parents[1] / "instance" / "embeddings"
+    return SentenceTransformer(model, cache_folder=str(cache))
 
 
 class CandidateRanker:
@@ -24,9 +33,8 @@ class CandidateRanker:
         "successScore": 0.05,
     }
 
-    def __init__(self, model_name: str = "all-MiniLM-L6-v2", alpha: float = 0.55, dim_weights: dict = None):
-        print(f"Loading embedding model: {model_name} ...")
-        self.encoder = SentenceTransformer(model_name)
+    def __init__(self, model_name: str | None = None, alpha: float = 0.55, dim_weights: dict = None):
+        self.encoder = SentenceTransformer(model_name) if model_name else get_encoder()
         self.alpha = alpha
         self.dim_weights = dim_weights or self.DEFAULT_DIM_WEIGHTS
         self._candidates: list[dict] = []
@@ -104,7 +112,7 @@ class CandidateRanker:
         if idx is None:
             raise ValueError(f"Candidate {candidate_id} not found.")
         query_vec = self._embeddings[idx: idx + 1]
-        scores, indices = self._index.search(query_vec, top_k + 1)
+        scores, indices = self._index.search(query_vec, min(top_k + 1, len(self._candidates)))
         rows = []
         for cos_sim, cand_idx in zip(scores[0], indices[0]):
             if cand_idx == idx:

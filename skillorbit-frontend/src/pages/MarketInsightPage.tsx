@@ -68,7 +68,7 @@ export default function MarketInsightPage() {
                 AI Market Insight
               </h1>
               <p className="font-body-md text-body-md text-on-surface-variant">
-                Supply/demand analysis, trend forecasting, and hiring intelligence.
+                Candidate supply uses your pool. Demand, historical trends, and forecasts use simulated market data.
               </p>
             </div>
           </div>

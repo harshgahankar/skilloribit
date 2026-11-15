@@ -8,6 +8,7 @@ export default function JobIntelligencePage() {
   const location = useLocation();
   const initialJdText = (location.state as { jdText?: string } | null)?.jdText ?? "";
   const [jdText, setJdText] = useState(initialJdText);
+  const [useZeroShot, setUseZeroShot] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<Awaited<ReturnType<typeof extractJDSkills>> | null>(null);
@@ -17,10 +18,10 @@ export default function JobIntelligencePage() {
     setLoading(true);
     setError("");
     try {
-      const data = await extractJDSkills(jdText);
+      const data = await extractJDSkills(jdText, useZeroShot);
       setResult(data);
-    } catch {
-      setError("Failed to extract skills. Make sure the backend is running.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Failed to extract skills.");
     } finally {
       setLoading(false);
     }
@@ -57,7 +58,7 @@ export default function JobIntelligencePage() {
             className="w-full rounded-xl border border-outline-variant bg-white p-4 text-sm focus:border-primary focus:outline-none"
             placeholder="Paste job description here..."
           />
-          <div className="mt-3 flex items-center gap-3">
+          <div className="mt-3 flex flex-wrap items-center gap-3">
             <button
               onClick={handleExtract}
               disabled={loading || !jdText.trim()}
@@ -70,6 +71,10 @@ export default function JobIntelligencePage() {
               )}
               {loading ? "Extracting..." : "Extract Skills"}
             </button>
+            <label className="flex items-center gap-2 text-sm text-on-surface-variant">
+              <input type="checkbox" checked={useZeroShot} disabled={loading} onChange={(event) => setUseZeroShot(event.target.checked)} />
+              Use optional BART role classification
+            </label>
             {error && <span className="text-sm text-error">{error}</span>}
           </div>
         </div>

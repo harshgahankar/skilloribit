@@ -4,13 +4,12 @@ from ml.model import CandidateSuccessModel
 from data import raw_candidates
 
 
-def _build_training_df() -> pd.DataFrame:
+def _build_training_df(candidates: list[dict] | None = None) -> pd.DataFrame:
     """Build a training DataFrame from real candidate ML features,
     deriving the target performance_score from Redrob signals."""
     rows = []
-    for c in raw_candidates:
+    for c in raw_candidates if candidates is None else candidates:
         ml = {col: c[col] for col in CandidateSuccessModel.FEATURE_COLS}
-        signals = {}  # We don't have signals in the flat structure anymore
         # Derive target from available signals
         perf = (
             ml["skills_overlap"] * 25
@@ -35,6 +34,14 @@ def _build_training_df() -> pd.DataFrame:
         * 100
     )
     return df
+
+
+def build_reference_training_data() -> pd.DataFrame:
+    """Fit the existing proxy target when the original model checkpoint is absent."""
+    rng = np.random.default_rng(42)
+    bounds = [1, 30, 5, 5, 1, 60, 1, 4, 12, 1, 1, 250, 3, 1]
+    rows = rng.random((512, len(bounds))) * np.array(bounds)
+    return _build_training_df([dict(zip(CandidateSuccessModel.FEATURE_COLS, row)) for row in rows])
 
 
 if __name__ == "__main__":

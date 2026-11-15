@@ -1,9 +1,10 @@
 from collections import Counter
 from fastapi import APIRouter
-from data import raw_candidates, get_total_candidate_count
-from data_jobs import jobs
+from data import get_candidates
+from routes.accounts import CurrentAccount
+from routes.jobs import account_jobs
 from models import DashboardStats, QualityDistributionItem, DonutSegment
-from ml.scorer import score_candidate
+from ml.scorer import score_candidates
 
 router = APIRouter()
 
@@ -77,17 +78,18 @@ def _compute_insight(scored: list[dict]) -> str:
 
 
 @router.get("/stats", response_model=DashboardStats)
-def dashboard_stats():
-    scored = [score_candidate(dict(c)) for c in raw_candidates]
+def dashboard_stats(account: CurrentAccount):
+    scored = score_candidates(get_candidates())
     total = len(scored)
     avg = sum(c["successScore"] for c in scored) / total if scored else 0
+    jobs = account_jobs(account.id)
     active_jobs = sum(1 for j in jobs if j.status == "Active")
     return DashboardStats(
-        totalCandidatesIndexed=get_total_candidate_count(),
+        totalCandidatesIndexed=total,
         activeJobs=active_jobs,
-        rankedShortlists=max(active_jobs, 1),
+        rankedShortlists=sum(job.candidatesScanned > 0 for job in jobs),
         avgSuccessScore=round(avg, 1),
-        hiddenGemsFound=sum(1 for c in raw_candidates if c.get("hiddenGem")),
+        hiddenGemsFound=sum(1 for c in get_candidates() if c.get("hiddenGem")),
         candidateQualityDistribution=_compute_quality_distribution(scored),
         talentPoolByRole=_compute_talent_pool(scored),
         insight=_compute_insight(scored),
@@ -95,9 +97,9 @@ def dashboard_stats():
 
 
 @router.get("/recent-jobs")
-def recent_jobs():
+def recent_jobs(account: CurrentAccount):
     result = []
-    for job in jobs:
+    for job in account_jobs(account.id):
         score_tone = "emerald" if job.topScore >= 90 else "amber"
         status_tone = "emerald" if job.status == "Active" else "slate"
         result.append(

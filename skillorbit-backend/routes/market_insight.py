@@ -11,27 +11,29 @@ from ml.market_insight import (
     SKILL_CLUSTERS, LOCATIONS,
 )
 
-_engine: MarketInsightEngine | None = None
-
-
 def get_engine() -> MarketInsightEngine:
-    global _engine
-    if _engine is None:
-        candidates = generate_candidate_pool(n=2000)
-        jobs = generate_job_postings(n=800)
-        historical = generate_historical_supply()
-        _engine = MarketInsightEngine(candidates, jobs, historical)
-    return _engine
+    candidates = generate_candidate_pool(n=2000)
+    jobs = generate_job_postings(n=800)
+    historical = generate_historical_supply()
+    return MarketInsightEngine(candidates, jobs, historical)
 
 
 router = APIRouter()
 
 
+def options_for_pool(pool):
+    return (
+        list(dict.fromkeys([*SKILL_CLUSTERS, *pool["skill_cluster"].unique()])),
+        list(dict.fromkeys([*LOCATIONS, *pool["location"].unique()])),
+    )
+
+
 @router.get("/options", response_model=MarketClustersResponse)
 def get_options():
+    clusters, locations = options_for_pool(generate_candidate_pool())
     return MarketClustersResponse(
-        clusters=list(SKILL_CLUSTERS.keys()),
-        locations=LOCATIONS,
+        clusters=clusters,
+        locations=locations,
     )
 
 
@@ -66,8 +68,9 @@ def get_opportunities():
     engine = get_engine()
     try:
         results = []
-        for c in list(SKILL_CLUSTERS.keys()):
-            for loc in LOCATIONS:
+        clusters, locations = options_for_pool(engine.candidates)
+        for c in clusters:
+            for loc in locations:
                 opp = engine.opportunity_score(c, loc)
                 results.append(MarketOpportunityItem(**opp))
         results.sort(key=lambda x: x.opportunity_score, reverse=True)
@@ -80,9 +83,10 @@ def get_opportunities():
 def get_report(sort_by: str = "competition_index"):
     engine = get_engine()
     try:
+        clusters, locations = options_for_pool(engine.candidates)
         df = engine.full_market_report(
-            skill_clusters=list(SKILL_CLUSTERS.keys()),
-            locations=LOCATIONS,
+            skill_clusters=clusters,
+            locations=locations,
             sort_by=sort_by,
         )
         rows = [MarketReportRow(**r) for _, r in df.iterrows()]

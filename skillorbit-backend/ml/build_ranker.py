@@ -1,14 +1,13 @@
 import numpy as np
 from ml.ranker import CandidateRanker
-from ml.scorer import score_candidate
-from data import raw_candidates
+from ml.scorer import score_candidates
+from data import get_candidates
 
 
 def build_pool() -> list[dict]:
     """Build candidate pool from real data, scored via the success model."""
     pool = []
-    for rc in raw_candidates:
-        scored = score_candidate(dict(rc))
+    for scored in score_candidates(get_candidates()):
         profile_text = (
             f"{scored['role']} with {scored['experience']} of experience. "
             f"Currently at {scored['company']}. "

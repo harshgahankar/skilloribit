@@ -50,20 +50,23 @@ COMPANIES = [
 
 
 def _map_to_cluster(skills: list[str]) -> str:
-    skill_lower = [s.lower() for s in skills]
-    for cluster, keywords in SKILL_CLUSTERS.items():
-        if any(kw.lower() in skill_lower for kw in keywords):
-            return cluster
+    from routes.workspace import keyed_skills
+    skill_lower = keyed_skills(skills).keys()
+    scores = {
+        cluster: len(skill_lower & keyed_skills(keywords).keys())
+        for cluster, keywords in SKILL_CLUSTERS.items()
+    }
+    match = max(scores, key=scores.get)
+    if scores[match]:
+        return match
     if any(s in skill_lower for s in ["python", "java", "javascript", "typescript", "go", "rust"]):
         return "Backend Engineering"
-    return "ML / AI Engineering"
+    return "Other"
 
 
 def _map_location(loc: str) -> str:
     loc_lower = loc.lower()
-    if "bangalore" in loc_lower or "bengaluru" in loc_lower or "pune" in loc_lower or "hyderabad" in loc_lower or "chennai" in loc_lower:
-        return "Bangalore"
-    if "mumbai" in loc_lower or "delhi" in loc_lower or "gurgaon" in loc_lower or "noida" in loc_lower:
+    if "bangalore" in loc_lower or "bengaluru" in loc_lower:
         return "Bangalore"
     if "san francisco" in loc_lower or "bay area" in loc_lower:
         return "San Francisco"
@@ -83,14 +86,14 @@ def _map_location(loc: str) -> str:
         return "Austin"
     if "boston" in loc_lower:
         return "Boston"
-    return "Bangalore"
+    return loc.split(",")[0].strip() or "Unspecified"
 
 
 def generate_candidate_pool(n: int = 2000, seed: int = 42) -> pd.DataFrame:
-    from data import raw_candidates
+    from data import get_candidates, get_nested_raw
 
     rows = []
-    for c in raw_candidates:
+    for c in get_candidates():
         if len(rows) >= n:
             break
         cluster = _map_to_cluster(c.get("skills", []))
@@ -101,10 +104,10 @@ def generate_candidate_pool(n: int = 2000, seed: int = 42) -> pd.DataFrame:
             "location": loc,
             "skill_cluster": cluster,
             "years_exp": yoe,
-            "is_open_to_work": bool(c.get("hiddenGem", False)),
+            "is_open_to_work": bool((get_nested_raw(c["id"]) or {}).get("redrob_signals", {}).get("open_to_work_flag")),
             "joined_month": 1,
         })
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows, columns=["candidate_id", "location", "skill_cluster", "years_exp", "is_open_to_work", "joined_month"])
 
 
 def generate_job_postings(n: int = 800, seed: int = 7) -> pd.DataFrame:

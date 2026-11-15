@@ -1,14 +1,14 @@
 from fastapi import APIRouter
-from data import raw_candidates
+from data import get_candidates
 from models import ShortlistItem
-from ml.scorer import score_candidate
+from ml.scorer import score_candidates
 
 router = APIRouter()
 
 
 @router.get("/", response_model=list[ShortlistItem])
 def get_shortlist():
-    scored = [score_candidate(dict(c)) for c in raw_candidates]
+    scored = score_candidates(get_candidates())
     scored.sort(key=lambda c: c["successScore"], reverse=True)
     return [
         ShortlistItem(
@@ -26,7 +26,7 @@ def get_shortlist():
 
 @router.get("/stats")
 def shortlist_stats():
-    scored = [score_candidate(dict(c)) for c in raw_candidates]
+    scored = score_candidates(get_candidates())
     scored.sort(key=lambda c: c["successScore"], reverse=True)
     avg = (
         sum(c["successScore"] for c in scored) / len(scored)
@@ -36,5 +36,5 @@ def shortlist_stats():
     return {
         "topCandidates": len(scored),
         "avgSuccessScore": round(avg, 1),
-        "hiddenGems": sum(1 for c in raw_candidates if c.get("hiddenGem")),
+        "hiddenGems": sum(1 for c in get_candidates() if c.get("hiddenGem")),
     }

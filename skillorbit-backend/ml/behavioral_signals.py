@@ -99,46 +99,50 @@ class CandidateSignals:
 
 def generate_candidate_signals(n: int = 5, seed: int = 42) -> list[CandidateSignals]:
     """Build candidate signals from real candidate profile summaries and career descriptions."""
-    from data import raw_candidates, get_nested_raw
+    from data import get_candidates, get_nested_raw
 
     signals = []
-    for i, c in enumerate(raw_candidates):
+    for i, c in enumerate(get_candidates()):
         if len(signals) >= n:
             break
         raw = get_nested_raw(c["id"])
         if not raw:
             continue
 
-        p = raw.get("profile", {})
-        ch = raw.get("career_history", [])
-        s = raw.get("skills", [])
-        signals_obj = raw.get("redrob_signals", {})
-
-        texts = []
-        if p.get("summary"):
-            texts.append(p["summary"])
-        for entry in ch:
-            if entry.get("description"):
-                texts.append(entry["description"])
-
-        if not texts:
-            texts.append(f"{p.get('headline', '')} | Location: {p.get('location', '')}")
-
-        signals.append(CandidateSignals(
-            candidate_id=c["id"],
-            github_commits=texts,
-            github_pr_bodies=texts[:3],
-            github_repo_readmes=texts[:2],
-            stackoverflow_answers=texts[:3],
-            linkedin_about=p.get("summary", p.get("headline", "")),
-            linkedin_endorsements=[s["name"] for s in s[:5]],
-            repos_contributed_to=min(int(signals_obj.get("github_activity_score", 0)), 30),
-            avg_pr_review_time_hrs=signals_obj.get("avg_response_time_hours", 48),
-            issues_opened=signals_obj.get("profile_views_received_30d", 0),
-            issues_closed=signals_obj.get("applications_submitted_30d", 0),
-            stars_received=signals_obj.get("saved_by_recruiters_30d", 0) * 10,
-        ))
+        signals.append(candidate_signals_from_raw(c["id"], raw))
     return signals
+
+
+def candidate_signals_from_raw(candidate_id: str, raw: dict) -> CandidateSignals:
+    p = raw.get("profile", {})
+    ch = raw.get("career_history", [])
+    s = raw.get("skills", [])
+    signals_obj = raw.get("redrob_signals", {})
+
+    texts = []
+    if p.get("summary"):
+        texts.append(p["summary"])
+    for entry in ch:
+        if entry.get("description"):
+            texts.append(entry["description"])
+
+    if not texts:
+        texts.append(f"{p.get('headline', '')} | Location: {p.get('location', '')}")
+
+    return CandidateSignals(
+        candidate_id,
+        github_commits=texts,
+        github_pr_bodies=texts[:3],
+        github_repo_readmes=texts[:2],
+        stackoverflow_answers=texts[:3],
+        linkedin_about=p.get("summary", p.get("headline", "")),
+        linkedin_endorsements=[s["name"] for s in s[:5]],
+        repos_contributed_to=min(int(signals_obj.get("github_activity_score", 0)), 30),
+        avg_pr_review_time_hrs=signals_obj.get("avg_response_time_hours", 48),
+        issues_opened=signals_obj.get("profile_views_received_30d", 0),
+        issues_closed=signals_obj.get("applications_submitted_30d", 0),
+        stars_received=signals_obj.get("saved_by_recruiters_30d", 0) * 10,
+    )
 
 
 class BehavioralSignalAnalyzer:

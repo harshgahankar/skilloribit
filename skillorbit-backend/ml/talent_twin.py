@@ -11,12 +11,12 @@ warnings.filterwarnings("ignore")
 
 
 def generate_pool(n: int = 600, seed: int = 42) -> tuple[pd.DataFrame, list[str]]:
-    from data import raw_candidates
+    from data import get_candidates
     from ml.model import CandidateSuccessModel
     import random
 
     FEATURE_COLS = CandidateSuccessModel.FEATURE_COLS
-    pool = list(raw_candidates)
+    pool = list(get_candidates())
     random.Random(seed).shuffle(pool)
     pool = pool[:n]
 
@@ -52,6 +52,14 @@ class TalentTwinEngine:
         "Platform / Infra Engineer":     "Cloud/K8s specialist, reliability focus, high certification count",
         "Early-Career High-Potential":   "Low experience but high velocity, competitive coder, eager builder",
     }
+    ROLE_HINTS = {
+        "Startup Founder-Engineer": ("founder", "co-founder"),
+        "Big-Co ML Specialist": ("ml engineer", "machine learning", "ai engineer"),
+        "Research Scientist": ("research scientist", "research engineer"),
+        "Full-Stack Product Engineer": ("full-stack", "full stack", "frontend", "product engineer"),
+        "Platform / Infra Engineer": ("platform", "cloud", "infrastructure", "devops", "sre"),
+        "Early-Career High-Potential": ("intern", "junior", "graduate"),
+    }
 
     def __init__(self, n_clusters: int = 6, random_state: int = 42):
         self.n_clusters    = n_clusters
@@ -75,12 +83,14 @@ class TalentTwinEngine:
         X = self.scaler.fit_transform(df[feature_cols])
 
         self.kmeans.fit(X)
-        self.pca.fit(X)
+        if len(X) >= 2:
+            self.pca.fit(X)
 
         self._label_clusters(df, X)
 
-        sil = silhouette_score(X, self.kmeans.labels_)
-        print(f"TalentTwinEngine fitted  |  k={self.n_clusters}  |  silhouette={sil:.3f}")
+        if 1 < self.n_clusters < len(X):
+            sil = silhouette_score(X, self.kmeans.labels_)
+            print(f"TalentTwinEngine fitted  |  k={self.n_clusters}  |  silhouette={sil:.3f}")
         self._fitted = True
         return self
 
@@ -106,7 +116,21 @@ class TalentTwinEngine:
                         used.add(arch_idx)
                         break
         else:
-            self.cluster_labels = {i: f"Archetype {i+1}" for i in range(self.n_clusters)}
+            roles = df["role"].fillna("").str.lower()
+            remaining = set(self.ROLE_HINTS)
+            self.cluster_labels = {}
+            for cluster_id in range(self.n_clusters):
+                members = roles[self.kmeans.labels_ == cluster_id]
+                scored = [
+                    (sum(any(hint in role for hint in hints) for role in members), name)
+                    for name, hints in self.ROLE_HINTS.items() if name in remaining
+                ]
+                count, name = max(scored, default=(0, ""))
+                if count:
+                    self.cluster_labels[cluster_id] = name
+                    remaining.remove(name)
+                else:
+                    self.cluster_labels[cluster_id] = f"Archetype {cluster_id + 1}"
 
     def archetype_of(self, candidate: dict) -> dict:
         if not self._fitted:
@@ -247,5 +271,5 @@ class TalentTwinEngine:
         counts = pool_df["archetype"].value_counts().reset_index()
         counts.columns = ["archetype", "count"]
         counts["pct"] = (counts["count"] / len(pool_df) * 100).round(1)
-        counts["traits"] = counts["archetype"].map(self.ARCHETYPE_TRAITS)
+        counts["traits"] = counts["archetype"].map(self.ARCHETYPE_TRAITS).fillna("")
         return counts

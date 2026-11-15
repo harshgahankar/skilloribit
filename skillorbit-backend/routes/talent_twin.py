@@ -8,16 +8,14 @@ from models import (
 )
 from ml.talent_twin import TalentTwinEngine, generate_pool
 
-_engine: TalentTwinEngine | None = None
-
 
 def get_engine() -> TalentTwinEngine:
-    global _engine
-    if _engine is None:
-        df, feature_cols = generate_pool(n=600)
-        _engine = TalentTwinEngine(n_clusters=6)
-        _engine.fit(df, feature_cols)
-    return _engine
+    df, feature_cols = generate_pool(n=600)
+    if df.empty:
+        raise HTTPException(409, "Upload candidates to build a talent pool.")
+    unique = len(df[feature_cols].drop_duplicates())
+    engine = TalentTwinEngine(n_clusters=min(6, unique))
+    return engine.fit(df, feature_cols)
 
 
 router = APIRouter()

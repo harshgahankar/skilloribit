@@ -33,7 +33,7 @@ export default function CopilotPage() {
     setMessages((prev) => [...prev, { role: "user", content: text }]);
     setLoading(true);
     try {
-      const data = await copilotQuery(text, 8);
+      const data = await copilotQuery(text, 8, messages);
       setMessages((prev) => [
         ...prev,
         {
