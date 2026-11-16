@@ -1,8 +1,14 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ml.recruitability import RecruitabilityModel
+
 import os
 from fastapi import APIRouter, HTTPException
 from models import RecruitabilityRequest, RecruitabilityResponse, RecruitabilityTopSignal, BatchRecruitabilityRequest, BatchRecruitabilityResponse, BatchRecruitabilityResult
 from data import get_nested_raw
-from ml.recruitability import RecruitabilityModel, generate_recruitability_data, recruitability_features_from_real
 
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "ml", "recruitability_model.pkl")
 
@@ -10,6 +16,8 @@ _model: RecruitabilityModel | None = None
 
 
 def get_model() -> RecruitabilityModel:
+    from ml.recruitability import RecruitabilityModel, generate_recruitability_data
+
     global _model
     if _model is not None:
         return _model
@@ -27,6 +35,8 @@ router = APIRouter()
 
 @router.get("/candidate/{candidate_id}", response_model=RecruitabilityResponse)
 def recruitability_for_candidate(candidate_id: str):
+    from ml.recruitability import recruitability_features_from_real
+
     candidate = get_nested_raw(candidate_id)
     if candidate is None:
         raise HTTPException(404, "Candidate not found.")

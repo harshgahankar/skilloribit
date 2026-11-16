@@ -1,7 +1,6 @@
 from fastapi import APIRouter, HTTPException
 
 from data import get_candidates
-from ml.copilot import RecruiterCopilot, VectorStore, build_candidate_knowledge_base
 from models import CopilotQueryRequest, CopilotQueryResponse, CopilotResetResponse, CopilotSuggestionsResponse
 
 router = APIRouter()
@@ -14,6 +13,8 @@ def copilot_query(req: CopilotQueryRequest):
     if not get_candidates():
         return CopilotQueryResponse(answer="Upload a candidate dataset to ask questions about your pool.",
                                     intent="general", sources=[], chunks_used=0, latency_s=0)
+    from ml.copilot import RecruiterCopilot, VectorStore, build_candidate_knowledge_base
+
     store = VectorStore()
     store.build(build_candidate_knowledge_base(n=2000))
     copilot = RecruiterCopilot(vector_store=store)

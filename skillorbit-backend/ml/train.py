@@ -1,14 +1,14 @@
 import numpy as np
 import pandas as pd
 from ml.model import CandidateSuccessModel
-from data import raw_candidates
+from data import get_reference_candidates
 
 
 def _build_training_df(candidates: list[dict] | None = None) -> pd.DataFrame:
     """Build a training DataFrame from real candidate ML features,
     deriving the target performance_score from Redrob signals."""
     rows = []
-    for c in raw_candidates if candidates is None else candidates:
+    for c in get_reference_candidates() if candidates is None else candidates:
         ml = {col: c[col] for col in CandidateSuccessModel.FEATURE_COLS}
         # Derive target from available signals
         perf = (
@@ -45,6 +45,7 @@ def build_reference_training_data() -> pd.DataFrame:
 
 
 if __name__ == "__main__":
+    raw_candidates = get_reference_candidates()
     print(f"Building training data from {len(raw_candidates)} real candidates...")
     df = _build_training_df()
 

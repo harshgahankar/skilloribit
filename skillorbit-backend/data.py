@@ -2,6 +2,7 @@ import json
 import os
 import random
 from contextvars import ContextVar
+from functools import lru_cache
 
 _BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
 _DEFAULT_DATA_PATH = os.path.join(_BACKEND_DIR, "data", "candidates.jsonl")
@@ -16,8 +17,6 @@ if not RAW_CANDIDATES_PATH or not os.path.isfile(RAW_CANDIDATES_PATH):
         RAW_CANDIDATES_PATH = _DEFAULT_DATA_PATH
 MAX_CANDIDATES = int(os.environ.get("SKILLORBIT_MAX_CANDIDATES", "2000"))
 random.seed(42)
-print("RAW_CANDIDATES_PATH =", RAW_CANDIDATES_PATH)
-print("FILE EXISTS =", os.path.exists(RAW_CANDIDATES_PATH))
 
 def _compute_ml_features(candidate: dict) -> dict:
     p = candidate["profile"]
@@ -177,20 +176,27 @@ def load_candidates(path: str | None = None) -> list[dict]:
 
 
 _raw_nested: dict[str, dict] = {}
-raw_candidates = load_candidates()
 active_candidates: ContextVar[dict[str, dict] | None] = ContextVar("active_candidates", default=None)
+
+
+@lru_cache(maxsize=1)
+def get_reference_candidates() -> list[dict]:
+    return load_candidates()
 
 
 def get_candidates() -> list[dict]:
     active = active_candidates.get()
     if active is None:
-        return raw_candidates
+        return get_reference_candidates()
     return [_transform_candidate(raw) for raw in active.values()]
 
 
 def get_nested_raw(candidate_id: str) -> dict | None:
     active = active_candidates.get()
-    return (_raw_nested if active is None else active).get(candidate_id)
+    if active is not None:
+        return active.get(candidate_id)
+    get_reference_candidates()
+    return _raw_nested.get(candidate_id)
 
 
 def get_total_candidate_count() -> int:
@@ -200,6 +206,6 @@ def get_total_candidate_count() -> int:
         return len(active)
     path = RAW_CANDIDATES_PATH
     if not os.path.isfile(path):
-        return len(raw_candidates)
+        return len(get_reference_candidates())
     with open(path, "r", encoding="utf-8") as f:
         return sum(1 for line in f if line.strip())

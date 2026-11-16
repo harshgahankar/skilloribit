@@ -1,12 +1,20 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ml.jd_skill_extractor import JDSkillExtractor
+
 from fastapi import APIRouter, HTTPException
 from models import JDExtractRequest, JDExtractResponse, ExtractedSkillOut
-from ml.jd_skill_extractor import JDSkillExtractor
 
 from functools import lru_cache
 
 
 @lru_cache(maxsize=2)
 def get_extractor(use_zero_shot: bool = False) -> JDSkillExtractor:
+    from ml.jd_skill_extractor import JDSkillExtractor
+
     return JDSkillExtractor(use_zero_shot=use_zero_shot)
 
 

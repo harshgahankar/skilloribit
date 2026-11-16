@@ -9,7 +9,6 @@ from collections.abc import Iterable, Iterator
 from pathlib import Path
 from zipfile import ZipFile
 
-from openpyxl import load_workbook
 from pydantic import BaseModel
 
 MAX_BYTES = 5 * 1024 * 1024
@@ -88,10 +87,16 @@ def tabular_records(rows: Iterable) -> Iterator[tuple[int, dict]]:
 def read_records(filename: str, content: bytes) -> Iterator[tuple[int, dict]]:
     suffix = Path(filename).suffix.lower()
     if suffix == ".xlsx":
+        from openpyxl import load_workbook
+        from openpyxl.utils.exceptions import InvalidFileException
+
         with ZipFile(io.BytesIO(content)) as archive:
             if sum(entry.file_size for entry in archive.infolist()) > 30 * 1024 * 1024:
                 raise ValueError("The workbook is too large when expanded.")
-        book = load_workbook(io.BytesIO(content), read_only=True, data_only=True, keep_links=False)
+        try:
+            book = load_workbook(io.BytesIO(content), read_only=True, data_only=True, keep_links=False)
+        except InvalidFileException as error:
+            raise ValueError("The file is not a supported XLSX workbook.") from error
         try:
             if not book.worksheets:
                 raise ValueError("The workbook has no worksheets.")

@@ -1,3 +1,10 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ml.talent_twin import TalentTwinEngine
+
 from fastapi import APIRouter, HTTPException
 from models import (
     TalentTwinClassifyRequest, TalentTwinClassifyResponse,
@@ -6,10 +13,11 @@ from models import (
     TalentTwinBestArchetypeRequest, TalentTwinBestArchetypeResponse, BestArchetypeResult,
     TalentTwinPoolCompositionResponse, PoolCompositionItem,
 )
-from ml.talent_twin import TalentTwinEngine, generate_pool
 
 
 def get_engine() -> TalentTwinEngine:
+    from ml.talent_twin import TalentTwinEngine, generate_pool
+
     df, feature_cols = generate_pool(n=600)
     if df.empty:
         raise HTTPException(409, "Upload candidates to build a talent pool.")

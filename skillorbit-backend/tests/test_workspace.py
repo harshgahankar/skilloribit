@@ -1,4 +1,6 @@
 import json
+import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -12,6 +14,22 @@ from main import app
 from routes import workspace
 from routes.accounts import token_hash
 from workspace_store import DAY, database, purge_expired
+
+
+class StartupTests(unittest.TestCase):
+    def test_app_import_does_not_load_ml_runtimes(self):
+        backend = Path(__file__).resolve().parents[1]
+        result = subprocess.run(
+            [
+                sys.executable, "-c",
+                "import sys; import main; "
+                "heavy = {'torch', 'transformers', 'spacy', 'shap', 'xgboost', 'faiss', 'pandas', 'numpy'}; "
+                "assert not heavy.intersection(sys.modules), heavy.intersection(sys.modules); "
+                "assert '/api/candidates/rank' in main.app.openapi()['paths']",
+            ],
+            cwd=backend, capture_output=True, text=True, timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 class WorkspaceTests(unittest.TestCase):

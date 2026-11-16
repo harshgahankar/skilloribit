@@ -14,7 +14,6 @@ from zipfile import BadZipFile
 
 from defusedxml.common import DefusedXmlException
 from fastapi import APIRouter, Header, HTTPException, Query, Request
-from openpyxl.utils.exceptions import InvalidFileException
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
@@ -114,7 +113,7 @@ def summarize(filename: str, revision: str, expires_at: int, candidates: list[Ca
 def parse_file(parser, filename: str, content: bytes, *args):
     try:
         return parser(filename, content, *args)
-    except (UnicodeDecodeError, csv.Error, BadZipFile, InvalidFileException, ParseError, DefusedXmlException, KeyError, OSError, RecursionError) as error:
+    except (UnicodeDecodeError, csv.Error, BadZipFile, ParseError, DefusedXmlException, KeyError, OSError, RecursionError) as error:
         raise HTTPException(422, "Could not read the file. Check that it is a valid workbook or UTF-8 text file.") from error
     except ValueError as error:
         detail = "The file contains invalid JSON or workbook data." if filename.lower().endswith(".xlsx") or isinstance(error, json.JSONDecodeError) else str(error)

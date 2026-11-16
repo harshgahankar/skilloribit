@@ -4,7 +4,6 @@ import spacy
 import pandas as pd
 from dataclasses import dataclass, field, asdict
 from typing import Optional
-from transformers import pipeline as hf_pipeline
 
 SKILL_TAXONOMY = {
     "languages": {
@@ -126,6 +125,8 @@ class JDSkillExtractor:
         self.use_zero_shot = use_zero_shot
         self._classifier = None
         if use_zero_shot:
+            from transformers import pipeline as hf_pipeline
+
             self._classifier = hf_pipeline(
                 "zero-shot-classification",
                 model="facebook/bart-large-mnli",

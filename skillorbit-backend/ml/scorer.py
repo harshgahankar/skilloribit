@@ -1,7 +1,10 @@
+from __future__ import annotations
+
 import os
-import pandas as pd
-import numpy as np
-from ml.model import CandidateSuccessModel
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ml.model import CandidateSuccessModel
 
 _model = None
 
@@ -9,6 +12,8 @@ _model = None
 def get_model() -> CandidateSuccessModel:
     global _model
     if _model is None:
+        from ml.model import CandidateSuccessModel
+
         path = os.path.join(os.path.dirname(__file__), "candidate_success_model.pkl")
         if os.path.isfile(path):
             _model = CandidateSuccessModel.load(path)
@@ -22,10 +27,13 @@ def score_candidates(candidates: list[dict]) -> list[dict]:
     """Score a single pool without sharing its candidate records or IDs."""
     if not candidates:
         return []
+    import numpy as np
+    import pandas as pd
+
     model = get_model()
 
     df = pd.DataFrame([
-        {col: c[col] for col in CandidateSuccessModel.FEATURE_COLS}
+        {col: c[col] for col in model.FEATURE_COLS}
         for c in candidates
     ])
 

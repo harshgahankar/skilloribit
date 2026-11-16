@@ -1,11 +1,18 @@
-import pandas as pd
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import pandas as pd
+
 from fastapi import APIRouter, HTTPException
 from models import HiddenGemDetectRequest, HiddenGemDetectResponse, HiddenGemResult
-from ml.hidden_gem_detector import HiddenGemDetector
 from ml.scorer import score_candidates
 from data import get_candidates
 
 def _build_candidate_df() -> pd.DataFrame:
+    import pandas as pd
+
     scored = score_candidates(get_candidates())
     rows = []
     for c in scored:
@@ -32,6 +39,8 @@ router = APIRouter()
 
 @router.post("/detect", response_model=HiddenGemDetectResponse)
 def detect_hidden_gems(req: HiddenGemDetectRequest):
+    from ml.hidden_gem_detector import HiddenGemDetector
+
     try:
         df = _build_candidate_df()
         if df.empty:

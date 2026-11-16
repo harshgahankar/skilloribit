@@ -1,4 +1,11 @@
-import pandas as pd
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import pandas as pd
+    from ml.explainability import ExplainabilityEngine
+
 from fastapi import APIRouter, HTTPException
 from models import (
     ExplainCandidateRequest, ExplainCandidateResponse,
@@ -7,13 +14,15 @@ from models import (
     CopilotExplanationRequest, CopilotExplanationResponse,
     ShapFeature,
 )
-from ml.explainability import ExplainabilityEngine, _get_engine, FEATURE_COLS
 from data import get_candidates
 
 _engine: ExplainabilityEngine | None = None
 
 
 def get_engine() -> tuple[ExplainabilityEngine, pd.DataFrame]:
+    import pandas as pd
+    from ml.explainability import _get_engine, FEATURE_COLS
+
     global _engine
     if _engine is None:
         _engine = _get_engine()

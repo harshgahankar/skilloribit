@@ -1,3 +1,10 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ml.market_insight import MarketInsightEngine
+
 from fastapi import APIRouter, HTTPException, Query
 from models import (
     MarketInsightRequest, MarketInsightResponse,
@@ -5,13 +12,10 @@ from models import (
     MarketReportResponse, MarketReportRow,
     MarketClustersResponse,
 )
-from ml.market_insight import (
-    MarketInsightEngine, generate_candidate_pool,
-    generate_job_postings, generate_historical_supply,
-    SKILL_CLUSTERS, LOCATIONS,
-)
 
 def get_engine() -> MarketInsightEngine:
+    from ml.market_insight import MarketInsightEngine, generate_candidate_pool, generate_job_postings, generate_historical_supply
+
     candidates = generate_candidate_pool(n=2000)
     jobs = generate_job_postings(n=800)
     historical = generate_historical_supply()
@@ -22,6 +26,8 @@ router = APIRouter()
 
 
 def options_for_pool(pool):
+    from ml.market_insight import SKILL_CLUSTERS, LOCATIONS
+
     return (
         list(dict.fromkeys([*SKILL_CLUSTERS, *pool["skill_cluster"].unique()])),
         list(dict.fromkeys([*LOCATIONS, *pool["location"].unique()])),
@@ -30,6 +36,8 @@ def options_for_pool(pool):
 
 @router.get("/options", response_model=MarketClustersResponse)
 def get_options():
+    from ml.market_insight import generate_candidate_pool
+
     clusters, locations = options_for_pool(generate_candidate_pool())
     return MarketClustersResponse(
         clusters=clusters,

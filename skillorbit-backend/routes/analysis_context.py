@@ -1,3 +1,5 @@
+import os
+
 from starlette.concurrency import run_in_threadpool
 
 from data import active_candidates
@@ -41,5 +43,4 @@ async def use_account_dataset(account: CurrentAccount):
     finally:
         if token is not None:
             active_candidates.reset(token)
-import os
 

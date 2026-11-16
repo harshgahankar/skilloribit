@@ -1,12 +1,20 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ml.behavioral_signals import BehavioralSignalAnalyzer
+
 from fastapi import APIRouter, HTTPException
 from models import BehavioralSignalRequest, BehavioralSignalResponse, BehavioralSignalScores
 from data import get_nested_raw
-from ml.behavioral_signals import BehavioralSignalAnalyzer, candidate_signals_from_raw
 
 _analyzer: BehavioralSignalAnalyzer | None = None
 
 
 def get_analyzer() -> BehavioralSignalAnalyzer:
+    from ml.behavioral_signals import BehavioralSignalAnalyzer
+
     global _analyzer
     if _analyzer is None:
         _analyzer = BehavioralSignalAnalyzer(use_transformer=False)
@@ -18,6 +26,8 @@ router = APIRouter()
 
 @router.post("/analyze", response_model=BehavioralSignalResponse)
 def analyze_behavioral_signals(req: BehavioralSignalRequest):
+    from ml.behavioral_signals import candidate_signals_from_raw
+
     analyzer = get_analyzer()
     raw = get_nested_raw(req.candidate_id)
     if raw is None:

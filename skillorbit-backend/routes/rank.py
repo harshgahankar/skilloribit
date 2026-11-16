@@ -1,10 +1,18 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ml.ranker import CandidateRanker
+
 from fastapi import APIRouter, HTTPException
 from models import RankRequest, RankResult, SimilarCandidate
-from ml.ranker import CandidateRanker
-from ml.build_ranker import build_pool
 from data import get_candidates
 
 def get_ranker() -> CandidateRanker:
+    from ml.ranker import CandidateRanker
+    from ml.build_ranker import build_pool
+
     ranker = CandidateRanker()
     ranker.index_candidates(build_pool())
     return ranker
